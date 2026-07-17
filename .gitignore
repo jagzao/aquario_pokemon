@@ -7,3 +7,6 @@ test-results
 playwright-report
 /squirtle/
 .vercel
+
+# Paquetes fuente de modelos 3D (los GLB optimizados viven en public/models/)
+modelos3d/

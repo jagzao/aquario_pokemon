@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Info, Volume2, VolumeX, Download, ChevronDown, ChevronUp } from 'lucide-react'
 import { AVAILABLE_COUNT, ROSTER } from '../../data/pokemon'
+import type { TunnelMode } from '../../behaviors/worldState'
 
 export type HudProps = {
+  mode: TunnelMode
   onOpenCredits: () => void
   onToggleAudio: () => void
   audioEnabled: boolean
@@ -12,7 +14,14 @@ export type HudProps = {
   onSelect: (id: string) => void
 }
 
+const MODE_LABELS: Record<TunnelMode, string> = {
+  tour: 'Tour',
+  explore: 'Explorar',
+  follow: 'Siguiendo',
+}
+
 export function FloatingHud({
+  mode,
   onOpenCredits,
   onToggleAudio,
   audioEnabled,
@@ -46,8 +55,11 @@ export function FloatingHud({
         <span className="hud-status" aria-hidden="true" />
         <div>
           <h1>Acuario Virtual</h1>
-          <span className="subtitle">Explora criaturas acuáticas en 3D</span>
+          <span className="subtitle">Recorrido submarino en túnel</span>
         </div>
+        <span className="mode-chip" data-mode={mode} aria-label={`Modo actual: ${MODE_LABELS[mode]}`}>
+          {MODE_LABELS[mode]}
+        </span>
       </div>
 
       <div className="hud-actions" ref={menuRef}>

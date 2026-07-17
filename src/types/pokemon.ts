@@ -28,6 +28,8 @@ export type PokemonData = {
     forwardAxis: 'x' | '-x' | 'z' | '-z'
     /** Escala manual final; se aplica sobre autoScale. */
     scaleMultiplier?: number
+    /** Si se define, ignora auto-scale y usa este valor fijo. */
+    manualScale?: number
     initialPosition: [number, number, number]
   }
   movement: {

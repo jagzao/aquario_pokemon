@@ -5,6 +5,8 @@ export type NormalizedModelConfig = {
   rotationOffset: [number, number, number]
   centerOffset: [number, number, number]
   scaleMultiplier?: number
+  /** If set, bypasses auto-scale and uses this fixed scalar directly. */
+  manualScale?: number
 }
 
 /**
@@ -34,7 +36,8 @@ export function normalizeGltfModel(
           ? size.x
           : Math.max(size.x, size.y, size.z)
 
-  const scale = config.targetSize / Math.max(measured, 0.001)
+  const autoScale = config.targetSize / Math.max(measured, 0.001)
+  const scale = config.manualScale ?? autoScale
 
   cloned.position.sub(center).add(new THREE.Vector3(...config.centerOffset))
   cloned.rotation.set(...config.rotationOffset)

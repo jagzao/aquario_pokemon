@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { AQUARIUM_BOUNDS } from '../../data/pokemon'
 
-const RAY_COUNT = 5
+const RAY_COUNT = 2
 
 export function UnderwaterLightRays() {
   const groupRef = useRef<THREE.Group>(null)
@@ -11,20 +11,20 @@ export function UnderwaterLightRays() {
   const rays = useMemo(
     () =>
       Array.from({ length: RAY_COUNT }, (_, i) => {
-        const angle = -0.25 + i * 0.14 + (i % 2) * 0.05
+        const angle = -0.08 + i * 0.16
         return {
-          x: Math.sin(angle) * (AQUARIUM_BOUNDS.x * 0.7),
-          z: -AQUARIUM_BOUNDS.z + 0.8 + i * 0.7,
-          topWidth: 0.2 + (i % 3) * 0.12,
-          bottomWidth: 1.0 + (i % 3) * 0.4,
-          phase: i * 1.3,
+          x: Math.sin(angle) * (AQUARIUM_BOUNDS.x * 0.45),
+          z: -AQUARIUM_BOUNDS.z * 0.2 + i * 1.6,
+          topWidth: 0.1,
+          bottomWidth: 0.35,
+          phase: i * 2.5,
         }
       }),
     [],
   )
 
   const geo = useMemo(() => {
-    const g = new THREE.CylinderGeometry(1, 0.2, 1, 8, 1, true)
+    const g = new THREE.CylinderGeometry(1, 0.1, 1, 8, 1, true)
     g.translate(0, -0.5, 0)
     return g
   }, [])
@@ -33,10 +33,10 @@ export function UnderwaterLightRays() {
     if (!groupRef.current) return
     groupRef.current.children.forEach((child, i) => {
       const mesh = child as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>
-      const t = clock.elapsedTime * 0.25 + rays[i].phase
-      mesh.rotation.z = Math.sin(t) * 0.03 + 0.08
-      mesh.rotation.y = Math.sin(t * 0.4) * 0.02
-      mesh.material.opacity = 0.025 + Math.sin(t * 0.7) * 0.012
+      const t = clock.elapsedTime * 0.12 + rays[i].phase
+      mesh.rotation.z = Math.sin(t) * 0.015 + 0.025
+      mesh.rotation.y = Math.sin(t * 0.25) * 0.008
+      mesh.material.opacity = 0.008 + Math.sin(t * 0.4) * 0.003
     })
   })
 
@@ -48,12 +48,12 @@ export function UnderwaterLightRays() {
           position={[r.x, AQUARIUM_BOUNDS.y - 0.1, r.z]}
           rotation={[0.05, 0, 0]}
           geometry={geo}
-          scale={[r.bottomWidth, AQUARIUM_BOUNDS.y * 2.1, r.bottomWidth]}
+          scale={[r.bottomWidth, AQUARIUM_BOUNDS.y * 1.2, r.bottomWidth]}
         >
           <meshBasicMaterial
-            color="#bfe8ff"
+            color="#d6efff"
             transparent
-            opacity={0.03}
+            opacity={0.005}
             depthWrite={false}
             side={THREE.DoubleSide}
             blending={THREE.AdditiveBlending}

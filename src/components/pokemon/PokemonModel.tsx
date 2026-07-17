@@ -8,6 +8,7 @@ import { ErrorBoundary } from '../common/ErrorBoundary'
 import { ProceduralPokemonFallback } from './ProceduralPokemonFallback'
 import { normalizeGltfModel } from '../../utils/normalizeGltfModel'
 import { POKEMON_MODEL_DEFAULTS } from '../../utils/modelConfig'
+import { useProceduralBones } from '../../behaviors/proceduralBones'
 
 type Props = {
   pokemon: PokemonData
@@ -110,7 +111,7 @@ export function PokemonModel({ pokemon, selected, reducedMotion, onSelect, onReg
         onError={handleError}
       >
         <Suspense fallback={null}>
-          <NormalizedPokemonModel pokemon={pokemon} config={config} />
+          <NormalizedPokemonModel pokemon={pokemon} config={config} reducedMotion={reducedMotion} />
         </Suspense>
       </ErrorBoundary>
     </group>
@@ -120,14 +121,19 @@ export function PokemonModel({ pokemon, selected, reducedMotion, onSelect, onReg
 function NormalizedPokemonModel({
   pokemon,
   config,
+  reducedMotion,
 }: {
   pokemon: PokemonData
   config: PokemonData['model']
+  reducedMotion: boolean
 }) {
   const { scene, animations } = useGLTF(pokemon.model.path)
   const groupRef = useRef<THREE.Group>(null)
   const clonedRef = useRef<THREE.Group | null>(null)
   const { actions, names } = useAnimations(animations, groupRef)
+
+  // LEVEL_B (skeleton sin clips): remo/pataleo procedural. No-op para LEVEL_C.
+  useProceduralBones(clonedRef, pokemon.id, reducedMotion)
 
   useEffect(() => {
     if (names.length > 0) {
@@ -147,6 +153,7 @@ function NormalizedPokemonModel({
       rotationOffset: config.rotationOffset,
       centerOffset: config.centerOffset,
       scaleMultiplier: config.scaleMultiplier,
+      manualScale: config.manualScale,
     })
   }, [config])
 

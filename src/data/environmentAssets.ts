@@ -14,7 +14,7 @@ export type EnvironmentAsset = {
 }
 
 export const ENVIRONMENT_ASSETS: EnvironmentAsset[] = [
-  // Background — shipwreck left, tilted and partly buried
+  // Single discreet wreck — background left, partly buried
   {
     id: 'wreck-main',
     path: '/models/environment/optimized/wreck.glb',
@@ -26,19 +26,7 @@ export const ENVIRONMENT_ASSETS: EnvironmentAsset[] = [
     position: [-4.2, -2.55, -2.6],
     mobileVisible: true,
   },
-  // Background — pirate ship far right, farther back
-  {
-    id: 'pirate-ship-back',
-    path: '/models/environment/optimized/pirate-ship.glb',
-    source: 'atomic-realm',
-    licenseId: 'atomic-pirate-ship',
-    category: 'wreck',
-    scale: 0.15,
-    rotation: [Math.PI * 0.02, -Math.PI * 0.35, -Math.PI * 0.01],
-    position: [4.8, -2.2, -4.2],
-    mobileVisible: false,
-  },
-  // Chest near wreck as a small discoverable accent
+  // Small chest near wreck as discoverable accent
   {
     id: 'chest-near-wreck',
     path: '/models/environment/optimized/chest.glb',
@@ -51,7 +39,7 @@ export const ENVIRONMENT_ASSETS: EnvironmentAsset[] = [
     mobileVisible: true,
     interactive: false,
   },
-  // Midground left — anemones and small coral
+  // Midground left — anemone + small coral cluster
   {
     id: 'anemone-01',
     path: '/models/environment/optimized/anemone.glb',
@@ -64,17 +52,6 @@ export const ENVIRONMENT_ASSETS: EnvironmentAsset[] = [
     mobileVisible: true,
   },
   {
-    id: 'anemone-02',
-    path: '/models/environment/optimized/anemone.glb',
-    source: 'atomic-realm',
-    licenseId: 'atomic-anemone',
-    category: 'anemone',
-    scale: 0.18,
-    rotation: [0, -0.6, 0],
-    position: [-2.5, -2.58, 1.2],
-    mobileVisible: false,
-  },
-  {
     id: 'coral-small-01',
     path: '/models/environment/optimized/coral-small.glb',
     source: 'atomic-realm',
@@ -83,9 +60,9 @@ export const ENVIRONMENT_ASSETS: EnvironmentAsset[] = [
     scale: 0.2,
     rotation: [0, 0.2, 0],
     position: [-3.4, -2.58, 1.1],
-    mobileVisible: true,
+    mobileVisible: false,
   },
-  // Midground right — coral group (atomic, until MiniPoly is downloaded)
+  // Midground right — small coral group
   {
     id: 'coral-right-01',
     path: '/models/environment/optimized/coral-small.glb',
@@ -106,16 +83,16 @@ export const ENVIRONMENT_ASSETS: EnvironmentAsset[] = [
     scale: 0.18,
     rotation: [0, -0.3, 0],
     position: [2.5, -2.58, 1.3],
-    mobileVisible: true,
+    mobileVisible: false,
   },
-  // Foreground — plants partially entering from corners
+  // Foreground plants — framing corners only, not blocking center
   {
     id: 'plant-foreground-left',
     path: '/models/environment/optimized/long-plant.glb',
     source: 'atomic-realm',
     licenseId: 'atomic-plant',
     category: 'plant',
-    scale: 0.35,
+    scale: 0.32,
     rotation: [0, 0.2, -0.04],
     position: [-5.6, -2.58, 2.4],
     mobileVisible: true,
@@ -126,21 +103,9 @@ export const ENVIRONMENT_ASSETS: EnvironmentAsset[] = [
     source: 'atomic-realm',
     licenseId: 'atomic-plant',
     category: 'plant',
-    scale: 0.32,
+    scale: 0.3,
     rotation: [0, -0.3, 0.04],
     position: [5.3, -2.58, 2.2],
-    mobileVisible: false,
-  },
-  // Background fill plants
-  {
-    id: 'plant-back-left',
-    path: '/models/environment/optimized/long-plant.glb',
-    source: 'atomic-realm',
-    licenseId: 'atomic-plant',
-    category: 'plant',
-    scale: 0.28,
-    rotation: [0, -0.4, 0.03],
-    position: [-5.0, -2.55, -1.0],
     mobileVisible: false,
   },
   // ponytail: MiniPoly reef assets disabled until manually downloaded.
