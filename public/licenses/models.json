@@ -147,20 +147,20 @@
   {
     "id": "pokemon-psyduck",
     "name": "Psyduck",
-    "author": "PENDIENTE_DE_COMPLETAR_MANUALMENTE",
+    "author": "nguyenlouis32",
     "source": "Sketchfab",
-    "license": "PENDIENTE_DE_COMPLETAR_MANUALMENTE",
-    "sourceUrl": "PENDIENTE_DE_COMPLETAR_MANUALMENTE",
+    "license": "CC-BY-4.0",
+    "sourceUrl": "https://sketchfab.com/3d-models/psyduck-fb1fc117788d41c3840f90143095fc5f",
     "modified": true,
     "modifications": ["Conversión, reducción y optimización para WebGL"]
   },
   {
     "id": "pokemon-gyarados",
-    "name": "Gyarados",
-    "author": "PENDIENTE_DE_COMPLETAR_MANUALMENTE",
+    "name": "Gyarados by Stam",
+    "author": "stam3D",
     "source": "Sketchfab",
-    "license": "PENDIENTE_DE_COMPLETAR_MANUALMENTE",
-    "sourceUrl": "PENDIENTE_DE_COMPLETAR_MANUALMENTE",
+    "license": "CC-BY-4.0",
+    "sourceUrl": "https://sketchfab.com/3d-models/gyarados-by-stam-cd4aad0cd73d406fb2140903b5f0e0b0",
     "modified": true,
     "modifications": ["Conversión, reducción y optimización para WebGL"]
   }

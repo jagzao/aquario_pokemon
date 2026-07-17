@@ -3,11 +3,13 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { PokemonData } from '../types/pokemon'
 import { AQUARIUM_BOUNDS, FLOOR_Y, WALL_MARGIN } from '../data/pokemon'
+import { movementRotation } from '../utils/movementOrientation'
 
 /** Posiciones compartidas para separación simple entre Pokémon. */
 const positions = new Map<string, THREE.Vector3>()
 
 const SEPARATION_DIST = 1.8
+const MOVEMENT_START_DELAY = 1.7 // segundos de quietud inicial
 
 function randomBetween(min: number, max: number) {
   return min + Math.random() * (max - min)
@@ -38,21 +40,20 @@ export function useRandomSwimming(
     time: number
     dir: THREE.Vector3
     quat: THREE.Quaternion
-    lookMatrix: THREE.Matrix4
     up: THREE.Vector3
     speedJitter: number
     curve: THREE.CatmullRomCurve3 | null
     curveTime: number
     curveDuration: number
   } | null>(null)
+
   if (stateRef.current === null) {
     stateRef.current = {
       target: new THREE.Vector3(...pokemon.model.initialPosition),
-      waitUntil: (pokemon.number % 7) * 0.3 + 0.2,
+      waitUntil: MOVEMENT_START_DELAY + (pokemon.number % 7) * 0.08,
       time: 0,
       dir: new THREE.Vector3(),
       quat: new THREE.Quaternion(),
-      lookMatrix: new THREE.Matrix4(),
       up: new THREE.Vector3(0, 1, 0),
       speedJitter: 1,
       curve: null,
@@ -86,7 +87,6 @@ export function useRandomSwimming(
     const bobFactor = selected ? 0.4 : reducedMotion ? 0.3 : 1
 
     if (pokemon.id === 'gyarados' && !selected) {
-      // Trayectoria curva amplia usando CatmullRomCurve3
       if (!s.curve) {
         const points: THREE.Vector3[] = []
         const center = new THREE.Vector3(...pokemon.model.initialPosition)
@@ -110,9 +110,7 @@ export function useRandomSwimming(
       const pos = s.curve.getPoint(t)
       const tangent = s.curve.getTangent(t).normalize()
       group.position.copy(pos)
-      s.lookMatrix.lookAt(tangent, new THREE.Vector3(0, 0, 0), s.up)
-      s.quat.setFromRotationMatrix(s.lookMatrix)
-      group.quaternion.slerp(s.quat, Math.min(1, m.turnSpeed * 0.4 * delta))
+      group.quaternion.slerp(movementRotation(tangent, pokemon.model.forwardAxis), Math.min(1, m.turnSpeed * 0.4 * delta))
       group.position.y += Math.sin(s.time * m.bobFrequency * 0.6) * m.bobAmplitude * bobFactor * delta * 1.5
       group.rotation.z = Math.sin(s.time * m.bobFrequency * 0.5) * 0.04 * bobFactor
       return
@@ -131,7 +129,6 @@ export function useRandomSwimming(
 
     s.dir.normalize()
 
-    // Separación simple
     for (const [id, other] of positions) {
       if (id === pokemon.id) continue
       const d = group.position.distanceTo(other)
@@ -145,35 +142,26 @@ export function useRandomSwimming(
     }
 
     if (pokemon.id === 'psyduck') {
-      // Movimiento torpe: dirección ligeramente errática
       s.dir.x += Math.sin(s.time * 0.8) * 0.12
       s.dir.z += Math.cos(s.time * 0.65) * 0.12
       s.dir.normalize()
     }
 
     if (pokemon.id === 'squirtle' && !selected) {
-      // Curiosidad: sesgo hacia cámara cuando está lejos
       if (s.time % 8 < 2) {
         s.dir.z += 0.08
         s.dir.normalize()
       }
     }
 
-    // Rotación suave
-    s.lookMatrix.lookAt(s.dir, new THREE.Vector3(0, 0, 0), s.up)
-    s.quat.setFromRotationMatrix(s.lookMatrix)
-    const turn = pokemon.id === 'gyarados' ? m.turnSpeed * 0.5 : m.turnSpeed
-    group.quaternion.slerp(s.quat, Math.min(1, turn * delta))
+    group.quaternion.slerp(movementRotation(s.dir, pokemon.model.forwardAxis), Math.min(1, m.turnSpeed * delta))
 
-    // Avance
     const step = m.speed * s.speedJitter * speedFactor * delta
     group.position.addScaledVector(s.dir, Math.min(step, dist))
 
-    // Balanceo
     group.position.y += Math.sin(s.time * m.bobFrequency) * m.bobAmplitude * bobFactor * delta * 2
     group.rotation.z = Math.sin(s.time * m.bobFrequency * 0.7) * 0.06 * bobFactor
 
-    // Límites
     group.position.x = THREE.MathUtils.clamp(group.position.x, -AQUARIUM_BOUNDS.x + WALL_MARGIN, AQUARIUM_BOUNDS.x - WALL_MARGIN)
     group.position.y = THREE.MathUtils.clamp(group.position.y, FLOOR_Y + WALL_MARGIN, AQUARIUM_BOUNDS.y - WALL_MARGIN)
     group.position.z = THREE.MathUtils.clamp(group.position.z, -AQUARIUM_BOUNDS.z + WALL_MARGIN, AQUARIUM_BOUNDS.z - WALL_MARGIN)
