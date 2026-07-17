@@ -1,4 +1,5 @@
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { useFrame } from '@react-three/fiber'
 import { useGLTF, useAnimations } from '@react-three/drei'
 import * as THREE from 'three'
 import type { PokemonData } from '../../types/pokemon'
@@ -38,8 +39,9 @@ function GLBModel({ pokemon }: { pokemon: PokemonData }) {
 export function PokemonModel({ pokemon, selected, reducedMotion, onSelect }: Props) {
   const groupRef = useRef<THREE.Group>(null)
   const [hovered, setHovered] = useState(false)
+  const targetRef = useRef(new THREE.Vector3())
 
-  useRandomSwimming(groupRef, pokemon, reducedMotion)
+  useRandomSwimming(groupRef, pokemon, selected, reducedMotion)
 
   useEffect(() => {
     document.body.style.cursor = hovered ? 'pointer' : 'auto'
@@ -48,43 +50,56 @@ export function PokemonModel({ pokemon, selected, reducedMotion, onSelect }: Pro
     }
   }, [hovered])
 
-  const highlight = hovered || selected
-  const s = pokemon.model.scale * (highlight ? 1.08 : 1)
+  useFrame(() => {
+    if (!groupRef.current) return
+    // Reserved hook for future label projection
+    void targetRef.current
+  })
+
+  const handlePointerDown = useCallback(
+    (e: { stopPropagation: () => void }) => {
+      e.stopPropagation()
+      onSelect(pokemon.id)
+    },
+    [onSelect, pokemon.id],
+  )
+
+  const handlePointerEnter = useCallback(
+    (e: { stopPropagation: () => void }) => {
+      e.stopPropagation()
+      setHovered(true)
+    },
+    [],
+  )
+
+  const handlePointerLeave = useCallback(() => {
+    setHovered(false)
+  }, [])
 
   return (
     <group
       ref={groupRef}
       position={pokemon.model.initialPosition}
-      onPointerDown={(e) => {
-        e.stopPropagation()
-        onSelect(pokemon.id)
-      }}
-      onPointerEnter={(e) => {
-        e.stopPropagation()
-        setHovered(true)
-      }}
-      onPointerLeave={() => setHovered(false)}
+      onPointerDown={handlePointerDown}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
     >
-      <group rotation={pokemon.model.rotation} scale={s}>
+      <group rotation={pokemon.model.rotation} scale={pokemon.model.scale}>
+        {(hovered || selected) && (
+          <pointLight
+            color="#67e8f9"
+            intensity={selected ? 2.2 : 1.1}
+            distance={3.5}
+            position={[0, 0.6, 0.4]}
+          />
+        )}
+
         <ErrorBoundary label={pokemon.name} fallback={<ProceduralPokemonFallback pokemon={pokemon} />}>
           <Suspense fallback={null}>
             <GLBModel pokemon={pokemon} />
           </Suspense>
         </ErrorBoundary>
       </group>
-      {/* Anillo indicador de selección, no toca los materiales originales */}
-      {highlight && (
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.5 * pokemon.model.scale, 0]}>
-          <ringGeometry args={[0.7 * pokemon.model.scale, 0.85 * pokemon.model.scale, 32]} />
-          <meshBasicMaterial
-            color={selected ? '#4dc3ff' : '#9fd4f5'}
-            transparent
-            opacity={selected ? 0.85 : 0.4}
-            side={THREE.DoubleSide}
-            depthWrite={false}
-          />
-        </mesh>
-      )}
     </group>
   )
 }

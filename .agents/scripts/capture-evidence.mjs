@@ -27,14 +27,16 @@ await shot('mobile-390x844', mobile)
 
 for (const name of ['Squirtle', 'Psyduck', 'Gyarados']) {
   await shot(`desktop-${name.toLowerCase()}-seleccionado`, desktop, async (page) => {
-    await page.getByRole('navigation', { name: 'Seleccionar Pokémon' }).getByRole('button', { name }).click()
-    await page.waitForTimeout(800)
+    await page.getByRole('button', { name: 'Criaturas' }).click()
+    await page.getByRole('navigation', { name: 'Seleccionar criatura' }).getByRole('button', { name }).click()
+    await page.waitForTimeout(1200)
   })
 }
 
 await shot('mobile-squirtle-seleccionado', mobile, async (page) => {
-  await page.getByRole('navigation', { name: 'Seleccionar Pokémon' }).getByRole('button', { name: 'Squirtle' }).click()
-  await page.waitForTimeout(800)
+  await page.getByRole('button', { name: 'Criaturas' }).click()
+  await page.getByRole('navigation', { name: 'Seleccionar criatura' }).getByRole('button', { name: 'Squirtle' }).click()
+  await page.waitForTimeout(1200)
 })
 
 await shot('creditos', desktop, async (page) => {

@@ -1,15 +1,14 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { AQUARIUM_BOUNDS, FLOOR_Y } from '../../data/pokemon'
+import { AQUARIUM_BOUNDS } from '../../data/pokemon'
 
 type Props = { count: number; reducedMotion: boolean }
 
 export function BubbleParticles({ count, reducedMotion }: Props) {
   const pointsRef = useRef<THREE.Points>(null)
 
-  const { positions, speeds } = useMemo(() => {
-    // PRNG determinista (mulberry32): puro para el render, misma escena por count
+  const { positions, speeds, sizes } = useMemo(() => {
     let seed = 0x9e3779b9 ^ count
     const rand = () => {
       seed = (seed + 0x6d2b79f5) | 0
@@ -19,13 +18,15 @@ export function BubbleParticles({ count, reducedMotion }: Props) {
     }
     const positions = new Float32Array(count * 3)
     const speeds = new Float32Array(count)
+    const sizes = new Float32Array(count)
     for (let i = 0; i < count; i++) {
       positions[i * 3] = (rand() * 2 - 1) * AQUARIUM_BOUNDS.x
-      positions[i * 3 + 1] = FLOOR_Y + rand() * (AQUARIUM_BOUNDS.y - FLOOR_Y)
+      positions[i * 3 + 1] = -2.4 + rand() * (AQUARIUM_BOUNDS.y + 2.4)
       positions[i * 3 + 2] = (rand() * 2 - 1) * AQUARIUM_BOUNDS.z
-      speeds[i] = 0.3 + rand() * 0.7
+      speeds[i] = 0.25 + rand() * 0.55
+      sizes[i] = 0.04 + rand() * 0.08
     }
-    return { positions, speeds }
+    return { positions, speeds, sizes }
   }, [count])
 
   useFrame((_, delta) => {
@@ -35,12 +36,14 @@ export function BubbleParticles({ count, reducedMotion }: Props) {
     const factor = reducedMotion ? 0.4 : 1
     for (let i = 0; i < count; i++) {
       let y = pos.getY(i) + speeds[i] * factor * delta
+      let x = pos.getX(i) + Math.sin(i + y * 0.7) * 0.01 * factor
       if (y > AQUARIUM_BOUNDS.y) {
-        y = FLOOR_Y + 0.2
-        pos.setX(i, (Math.random() * 2 - 1) * AQUARIUM_BOUNDS.x)
+        y = -2.4
+        x = (Math.random() * 2 - 1) * AQUARIUM_BOUNDS.x
         pos.setZ(i, (Math.random() * 2 - 1) * AQUARIUM_BOUNDS.z)
       }
       pos.setY(i, y)
+      pos.setX(i, x)
     }
     pos.needsUpdate = true
   })
@@ -49,8 +52,16 @@ export function BubbleParticles({ count, reducedMotion }: Props) {
     <points ref={pointsRef}>
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+        <bufferAttribute attach="attributes-size" args={[sizes, 1]} />
       </bufferGeometry>
-      <pointsMaterial color="#9fd4f5" size={0.07} transparent opacity={0.6} sizeAttenuation depthWrite={false} />
+      <pointsMaterial
+        color="#d6f2ff"
+        size={0.06}
+        transparent
+        opacity={0.5}
+        sizeAttenuation
+        depthWrite={false}
+      />
     </points>
   )
 }

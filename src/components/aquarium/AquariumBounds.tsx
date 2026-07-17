@@ -1,26 +1,31 @@
-import { useMemo } from 'react'
 import * as THREE from 'three'
 import { AQUARIUM_BOUNDS, FLOOR_Y } from '../../data/pokemon'
 
-const W = AQUARIUM_BOUNDS.x * 2
-const H = AQUARIUM_BOUNDS.y - FLOOR_Y
-const D = AQUARIUM_BOUNDS.z * 2
-const CY = (AQUARIUM_BOUNDS.y + FLOOR_Y) / 2
+const vertices = new Float32Array([
+  -AQUARIUM_BOUNDS.x, FLOOR_Y, -AQUARIUM_BOUNDS.z,
+  AQUARIUM_BOUNDS.x, FLOOR_Y, -AQUARIUM_BOUNDS.z,
+  AQUARIUM_BOUNDS.x, AQUARIUM_BOUNDS.y, -AQUARIUM_BOUNDS.z,
+  -AQUARIUM_BOUNDS.x, AQUARIUM_BOUNDS.y, -AQUARIUM_BOUNDS.z,
+  -AQUARIUM_BOUNDS.x, FLOOR_Y, AQUARIUM_BOUNDS.z,
+  AQUARIUM_BOUNDS.x, FLOOR_Y, AQUARIUM_BOUNDS.z,
+  AQUARIUM_BOUNDS.x, AQUARIUM_BOUNDS.y, AQUARIUM_BOUNDS.z,
+  -AQUARIUM_BOUNDS.x, AQUARIUM_BOUNDS.y, AQUARIUM_BOUNDS.z,
+])
 
-/** Límites visuales del acuario: aristas de cristal. */
+const indices = new Uint16Array([
+  0, 1, 1, 5, 5, 4, 4, 0,
+  3, 2, 2, 6, 6, 7, 7, 3,
+  0, 3, 1, 2, 5, 6, 4, 7,
+])
+
+const geo = new THREE.BufferGeometry()
+geo.setAttribute('position', new THREE.BufferAttribute(vertices, 3))
+geo.setIndex(new THREE.BufferAttribute(indices, 1))
+
 export function AquariumBounds() {
-  const edges = useMemo(() => {
-    const box = new THREE.BoxGeometry(W, H, D)
-    const geo = new THREE.EdgesGeometry(box)
-    box.dispose()
-    return geo
-  }, [])
-
   return (
-    <group position={[0, CY, 0]}>
-      <lineSegments geometry={edges}>
-        <lineBasicMaterial color="#3b82c4" transparent opacity={0.35} />
-      </lineSegments>
-    </group>
+    <lineSegments geometry={geo}>
+      <lineBasicMaterial color="#1f3a52" transparent opacity={0.2} />
+    </lineSegments>
   )
 }

@@ -5,7 +5,13 @@ import { ROSTER } from '../../data/pokemon'
 export function CreditsDialog({ onClose }: { onClose: () => void }) {
   return (
     <div className="dialog-backdrop" onClick={onClose} role="presentation">
-      <div className="dialog" role="dialog" aria-modal="true" aria-label="Créditos" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Créditos"
+        onClick={(e) => e.stopPropagation()}
+      >
         <button className="detail-close" onClick={onClose} aria-label="Cerrar créditos">
           <X size={20} />
         </button>
@@ -38,6 +44,7 @@ export function CreditsDialog({ onClose }: { onClose: () => void }) {
             </li>
           ))}
         </ul>
+
       </div>
     </div>
   )

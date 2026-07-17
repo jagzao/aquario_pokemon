@@ -12,13 +12,13 @@ export type Quality = {
 function compute(): Quality {
   const isMobile = window.matchMedia('(max-width: 768px), (pointer: coarse)').matches
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const bubbles = isMobile ? 60 : 180
+  const bubbles = isMobile ? 55 : 160
   return {
     isMobile,
     dpr: isMobile ? [1, 1] : [1, 1.5],
     antialias: !isMobile,
     bubbleCount: reducedMotion ? Math.floor(bubbles / 3) : bubbles,
-    decorDensity: isMobile ? 0.5 : 1,
+    decorDensity: isMobile ? 0.55 : 1,
     reducedMotion,
   }
 }

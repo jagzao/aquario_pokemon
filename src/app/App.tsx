@@ -3,9 +3,11 @@ import { registerSW } from 'virtual:pwa-register'
 import { POKEMON_LIST } from '../data/pokemon'
 import { useResponsiveQuality } from '../hooks/useResponsiveQuality'
 import { useWebGLSupport } from '../hooks/useWebGLSupport'
+import { useAmbientAudio } from '../hooks/useAmbientAudio'
+import { useInstallPrompt } from '../hooks/useInstallPrompt'
 import { AquariumCanvas } from '../components/aquarium/AquariumCanvas'
 import { PokemonDetail } from '../components/pokemon/PokemonDetail'
-import { AppHeader } from '../components/layout/AppHeader'
+import { FloatingHud } from '../components/layout/FloatingHud'
 import { MobileBottomSheet } from '../components/layout/MobileBottomSheet'
 import { CreditsDialog } from '../components/layout/CreditsDialog'
 import { ErrorBoundary } from '../components/common/ErrorBoundary'
@@ -14,10 +16,20 @@ import { UnsupportedWebGL } from '../components/common/UnsupportedWebGL'
 export default function App() {
   const webgl = useWebGLSupport()
   const quality = useResponsiveQuality()
+  const audio = useAmbientAudio()
+  const install = useInstallPrompt()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [creditsOpen, setCreditsOpen] = useState(false)
   const [interacted, setInteracted] = useState(false)
   const [needRefresh, setNeedRefresh] = useState<(() => void) | null>(null)
+  const onSelect = useCallback((id: string) => {
+    setSelectedId(id)
+    setInteracted(true)
+  }, [])
+
+  const onDeselect = useCallback(() => {
+    setSelectedId(null)
+  }, [])
 
   useEffect(() => {
     const update = registerSW({
@@ -27,20 +39,29 @@ export default function App() {
     })
   }, [])
 
-  const handleSelect = useCallback((id: string) => {
-    setSelectedId(id)
-    setInteracted(true)
-  }, [])
-
-  const handleDeselect = useCallback(() => setSelectedId(null), [])
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') onDeselect()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onDeselect])
 
   if (!webgl) return <UnsupportedWebGL />
 
   const selected = POKEMON_LIST.find((p) => p.id === selectedId) ?? null
 
   return (
-    <div className={selected ? 'app has-detail' : 'app'}>
-      <AppHeader onOpenCredits={() => setCreditsOpen(true)} />
+    <div className="app">
+      <FloatingHud
+        onOpenCredits={() => setCreditsOpen(true)}
+        onToggleAudio={audio.toggle}
+        audioEnabled={audio.enabled}
+        installAvailable={install.available}
+        onInstall={install.install}
+        selectedId={selectedId}
+        onSelect={onSelect}
+      />
 
       <main className="canvas-wrap">
         <ErrorBoundary
@@ -54,30 +75,19 @@ export default function App() {
           <AquariumCanvas
             quality={quality}
             selectedId={selectedId}
-            onSelect={handleSelect}
-            onDeselect={handleDeselect}
+            onSelect={onSelect}
+            onDeselect={onDeselect}
           />
         </ErrorBoundary>
 
-        {!interacted && <p className="hint">Toca una criatura para conocerla</p>}
-
-        {/* Selección alternativa por teclado */}
-        <nav className="keyboard-nav" aria-label="Seleccionar Pokémon">
-          {POKEMON_LIST.map((p) => (
-            <button
-              key={p.id}
-              className={selectedId === p.id ? 'kb-chip active' : 'kb-chip'}
-              onClick={() => handleSelect(p.id)}
-            >
-              {p.name}
-            </button>
-          ))}
-        </nav>
+        {!interacted && <p className="hint">Toca una criatura para explorar</p>}
       </main>
 
-      <MobileBottomSheet open={selected !== null}>
-        {selected && <PokemonDetail pokemon={selected} onClose={handleDeselect} />}
-      </MobileBottomSheet>
+      {selected && (
+        <MobileBottomSheet open onClose={onDeselect}>
+          <PokemonDetail pokemon={selected} onClose={onDeselect} />
+        </MobileBottomSheet>
+      )}
 
       {creditsOpen && <CreditsDialog onClose={() => setCreditsOpen(false)} />}
 

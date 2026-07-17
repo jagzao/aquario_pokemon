@@ -4,23 +4,27 @@ test('carga el acuario con canvas WebGL', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Acuario Virtual' })).toBeVisible()
   await expect(page.locator('canvas')).toBeVisible()
-  await expect(page.getByText('Toca una criatura para conocerla')).toBeVisible()
+  await expect(page.getByText('Toca una criatura para explorar')).toBeVisible()
 })
 
-test('selección por chips abre y cambia el detalle', async ({ page }) => {
+test('selección por menú de criaturas abre y cambia el detalle', async ({ page }) => {
   await page.goto('/')
   for (const name of ['Squirtle', 'Psyduck', 'Gyarados']) {
-    await page.getByRole('navigation', { name: 'Seleccionar Pokémon' }).getByRole('button', { name }).click()
+    await page.getByRole('button', { name: 'Criaturas' }).click()
+    await page.getByRole('navigation', { name: 'Seleccionar criatura' }).getByRole('button', { name }).click()
     await expect(page.getByRole('complementary', { name: `Detalle de ${name}` })).toBeVisible()
     await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible()
+    await page.getByRole('button', { name: 'Cerrar detalle' }).click()
+    await expect(page.locator('.sheet')).toHaveCount(0)
   }
 })
 
 test('cerrar detalle', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Squirtle' }).click()
+  await page.getByRole('button', { name: 'Criaturas' }).click()
+  await page.getByRole('navigation', { name: 'Seleccionar criatura' }).getByRole('button', { name: 'Squirtle' }).click()
   await page.getByRole('button', { name: 'Cerrar detalle' }).click()
-  await expect(page.locator('.detail-panel')).toHaveCount(0)
+  await expect(page.locator('.sheet')).toHaveCount(0)
 })
 
 test('diálogo de créditos con aviso legal', async ({ page }) => {
