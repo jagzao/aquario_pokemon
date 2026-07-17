@@ -24,11 +24,15 @@ npm run check     # typecheck + lint + build
 
 ## Deployment en Vercel
 
+> ⚠️ **Regla de equipo:** no subir a Vercel hasta que el usuario dé la indicación explícita.
+> Esto evita publicar cambios en la URL pública antes de revisión final.
+
 1. Sube el repositorio a GitHub.
 2. En Vercel: **New Project** → importa el repo.
 3. Framework preset: **Vite** (detectado automáticamente).
 4. Build command: `npm run build` · Output directory: `dist`.
 5. Sin variables de entorno ni funciones serverless.
+6. Solo ejecutar deploy cuando el usuario lo autorice.
 
 ## Modelos 3D
 
