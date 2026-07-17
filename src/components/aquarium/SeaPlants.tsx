@@ -4,27 +4,35 @@ import * as THREE from 'three'
 import { FLOOR_Y } from '../../data/pokemon'
 
 const PATCHES = [
-  { x: -3.8, z: 0.6, count: 14, tall: 1.5, color: '#0f5c4e' },
-  { x: 3.6, z: -1.2, count: 10, tall: 1.3, color: '#146b57' },
-  { x: -2.2, z: 2.8, count: 8, tall: 1.1, color: '#186b4f' },
-  { x: 2.8, z: 2.2, count: 11, tall: 1.4, color: '#0d4d45' },
-  { x: 0.8, z: -3.0, count: 9, tall: 1.2, color: '#1a5e52' },
+  { x: -4.2, z: 0.2, count: 6, tall: 1.4, color: '#0f5c4e' },
+  { x: 3.8, z: -0.8, count: 5, tall: 1.2, color: '#146b57' },
+  { x: -2.2, z: 2.6, count: 4, tall: 1.0, color: '#186b4f' },
+  { x: 2.4, z: 2.0, count: 5, tall: 1.3, color: '#0d4d45' },
 ]
+
+function mulberry32(seed: number) {
+  return function () {
+    let t = (seed += 0x6d2b79f5)
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
 
 export function SeaPlants({ density }: { density: number }) {
   const total = Math.round(PATCHES.reduce((acc, p) => acc + p.count, 0) * density)
   const meshRef = useRef<THREE.InstancedMesh>(null)
+  const dummyRef = useRef(new THREE.Object3D())
 
   const instances = useMemo(() => {
     const out: { matrix: THREE.Matrix4; color: THREE.Color; phase: number }[] = []
     const dummy = new THREE.Object3D()
     PATCHES.forEach((patch) => {
+      const rand = mulberry32(Math.round(patch.x * 100) + Math.round(patch.z * 100))
       const count = Math.round(patch.count * density)
       for (let i = 0; i < count; i++) {
-        const a = Math.sin(i * 12.7 + patch.x) * 43758.5453
-        const b = Math.cos(i * 31.1 + patch.z) * 26443.8329
-        const rx = a - Math.floor(a)
-        const rz = b - Math.floor(b)
+        const rx = rand()
+        const rz = rand()
         const x = patch.x + (rx * 2 - 1) * 0.9
         const z = patch.z + (rz * 2 - 1) * 0.7
         const height = patch.tall * (0.7 + rx * 0.5)
@@ -59,7 +67,7 @@ export function SeaPlants({ density }: { density: number }) {
 
   useFrame(({ clock }) => {
     if (!meshRef.current) return
-    const dummy = new THREE.Object3D()
+    const dummy = dummyRef.current
     instances.forEach((inst, i) => {
       const t = clock.elapsedTime * 0.8 + inst.phase
       dummy.position.setFromMatrixPosition(inst.matrix)

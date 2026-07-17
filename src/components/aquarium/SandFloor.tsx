@@ -1,5 +1,4 @@
-import { useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useMemo, useRef, useLayoutEffect } from 'react'
 import * as THREE from 'three'
 import { AQUARIUM_BOUNDS, FLOOR_Y } from '../../data/pokemon'
 
@@ -13,11 +12,19 @@ for (let i = 0; i < positions.count; i++) {
 }
 GEO.computeVertexNormals()
 
+function mulberry32(seed: number) {
+  return function () {
+    let t = (seed += 0x6d2b79f5)
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
 const STONES = Array.from({ length: 28 }, (_, i) => {
-  const a = Math.sin(i * 127.1) * 43758.5453
-  const b = Math.sin(i * 311.7) * 26443.8329
-  const rx = a - Math.floor(a)
-  const rz = b - Math.floor(b)
+  const rand = mulberry32(i * 127 + 31)
+  const rx = rand()
+  const rz = rand()
   const x = (rx * 2 - 1) * (AQUARIUM_BOUNDS.x - 0.6)
   const z = (rz * 2 - 1) * (AQUARIUM_BOUNDS.z - 0.5)
   const s = 0.12 + rx * 0.16
@@ -35,25 +42,27 @@ export function SandFloor() {
   const floorMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: '#1a2d3d',
+        color: '#2a3f52',
         roughness: 0.95,
         metalness: 0,
       }),
     [],
   )
 
-  useFrame(() => {
-    if (!instancedRef.current) return
+  useLayoutEffect(() => {
+    const mesh = instancedRef.current
+    if (!mesh) return
     const dummy = new THREE.Object3D()
+    const rand = mulberry32(1234)
     STONES.forEach((stone, i) => {
       dummy.position.set(stone.x, stone.y, stone.z)
       dummy.scale.setScalar(stone.s)
-      dummy.rotation.set(Math.random() * 0.2, stone.rot, Math.random() * 0.2)
+      dummy.rotation.set(rand() * 0.2, stone.rot, rand() * 0.2)
       dummy.updateMatrix()
-      instancedRef.current!.setMatrixAt(i, dummy.matrix)
+      mesh.setMatrixAt(i, dummy.matrix)
     })
-    instancedRef.current.instanceMatrix.needsUpdate = true
-  })
+    mesh.instanceMatrix.needsUpdate = true
+  }, [])
 
   return (
     <group>

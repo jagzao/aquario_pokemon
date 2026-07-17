@@ -1,13 +1,12 @@
-import { useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useMemo, useRef, useLayoutEffect } from 'react'
 import * as THREE from 'three'
 import { FLOOR_Y } from '../../data/pokemon'
 
 const CLUSTERS: { x: number; z: number; count: number; scale: number; hue: number }[] = [
-  { x: -4.2, z: -2.4, count: 7, scale: 1.2, hue: 0 },
-  { x: 4.5, z: 1.8, count: 5, scale: 0.9, hue: 20 },
-  { x: -1.8, z: 3.0, count: 4, scale: 0.75, hue: -15 },
-  { x: 2.2, z: -3.2, count: 6, scale: 1.05, hue: 35 },
+  { x: -4.2, z: -2.4, count: 5, scale: 0.8, hue: 0 },
+  { x: 4.5, z: 1.8, count: 4, scale: 0.65, hue: 20 },
+  { x: -1.8, z: 3.0, count: 3, scale: 0.55, hue: -15 },
+  { x: 2.2, z: -3.2, count: 4, scale: 0.7, hue: 35 },
 ]
 
 const BASE_GEO = new THREE.DodecahedronGeometry(1, 0)
@@ -49,19 +48,20 @@ export function RockClusters() {
   }, [])
 
   const mat = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: '#41566b', roughness: 1, flatShading: true }),
+    () => new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, flatShading: true }),
     [],
   )
 
-  useFrame(() => {
-    if (!meshRef.current) return
+  useLayoutEffect(() => {
+    const mesh = meshRef.current
+    if (!mesh) return
     data.forEach((d, i) => {
-      meshRef.current!.setMatrixAt(i, d.matrix)
-      meshRef.current!.setColorAt(i, d.color)
+      mesh.setMatrixAt(i, d.matrix)
+      mesh.setColorAt(i, d.color)
     })
-    meshRef.current.instanceMatrix.needsUpdate = true
-    if (meshRef.current.instanceColor) meshRef.current.instanceColor.needsUpdate = true
-  })
+    mesh.instanceMatrix.needsUpdate = true
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+  }, [data])
 
   return (
     <instancedMesh

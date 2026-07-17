@@ -17,9 +17,10 @@ export const POKEMON_LIST: PokemonData[] = [
     stats: { hp: 44, attack: 48, defense: 65, specialAttack: 50, specialDefense: 64, speed: 43 },
     model: {
       path: '/models/pokemon/squirtle.glb',
-      scale: 1.1,
-      rotation: [0, 0, 0],
-      initialPosition: [-2.5, 0, 1],
+      targetHeight: 1.0,
+      rotationOffset: [0, -Math.PI / 2, 0],
+      centerOffset: [0, -0.35, 0],
+      initialPosition: [-2.2, -0.2, 1.2],
     },
     movement: {
       speed: 1.4,
@@ -41,9 +42,10 @@ export const POKEMON_LIST: PokemonData[] = [
     stats: { hp: 50, attack: 52, defense: 48, specialAttack: 65, specialDefense: 50, speed: 55 },
     model: {
       path: '/models/pokemon/psyduck.glb',
-      scale: 0.55,
-      rotation: [0, 0, 0],
-      initialPosition: [2.5, -0.5, 1.5],
+      targetHeight: 1.1,
+      rotationOffset: [0, -Math.PI / 2, 0],
+      centerOffset: [0, -0.5, 0],
+      initialPosition: [2.8, -0.6, 1.8],
     },
     movement: {
       speed: 0.7,
@@ -65,9 +67,10 @@ export const POKEMON_LIST: PokemonData[] = [
     stats: { hp: 95, attack: 125, defense: 79, specialAttack: 60, specialDefense: 100, speed: 81 },
     model: {
       path: '/models/pokemon/gyarados.glb',
-      scale: 1.4,
-      rotation: [0, 0, 0],
-      initialPosition: [0, 0.8, -2.8],
+      targetHeight: 3.8,
+      rotationOffset: [0, -Math.PI / 2, 0],
+      centerOffset: [0, -0.4, 0],
+      initialPosition: [0, 0.6, -2.6],
     },
     movement: {
       speed: 0.9,

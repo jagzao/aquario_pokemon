@@ -10,7 +10,9 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
-    "check": "npm run typecheck && npm run lint && npm run build"
+    "check": "npm run typecheck && npm run lint && npm run build",
+    "assets:inspect": "npx gltf-transform inspect",
+    "assets:optimize": "npx gltf-transform optimize"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",
@@ -22,6 +24,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@gltf-transform/cli": "^4.4.1",
     "@playwright/test": "^1.61.1",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
@@ -31,6 +34,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.3",
     "globals": "^17.7.0",
+    "meshoptimizer": "^1.2.0",
     "typescript": "~5.9.0",
     "typescript-eslint": "^8.64.0",
     "vite": "^8.1.5",

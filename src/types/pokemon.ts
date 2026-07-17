@@ -16,8 +16,14 @@ export type PokemonData = {
   }
   model: {
     path: string
-    scale: number
-    rotation: [number, number, number]
+    /** Altura deseada en unidades del mundo para normalizar escala. */
+    targetHeight: number
+    /** Rotación adicional después de cargar el modelo (radianes). */
+    rotationOffset: [number, number, number]
+    /** Offset de centro para alinear el modelo con su pivote. */
+    centerOffset: [number, number, number]
+    /** Escala manual final si no se desea auto-escala; se aplica sobre autoScale. */
+    scaleMultiplier?: number
     initialPosition: [number, number, number]
   }
   movement: {

@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { OrbitControls } from '@react-three/drei'
 import { POKEMON_LIST } from '../../data/pokemon'
 import type { Quality } from '../../hooks/useResponsiveQuality'
@@ -12,6 +13,8 @@ import { WaterSurface } from './WaterSurface'
 import { AquariumBounds } from './AquariumBounds'
 import { UnderwaterBackdrop } from './UnderwaterBackdrop'
 import { CameraRig } from './CameraRig'
+import { EnvironmentModels } from './EnvironmentModels'
+import type * as THREE from 'three'
 
 type Props = {
   quality: Quality
@@ -20,18 +23,26 @@ type Props = {
 }
 
 export function AquariumScene({ quality, selectedId, onSelect }: Props) {
+  const pokemonRefs = useRef<Map<string, React.RefObject<THREE.Group | null>>>(new Map())
+
+  const handleRegister = (id: string, ref: React.RefObject<THREE.Group | null>) => {
+    pokemonRefs.current.set(id, ref)
+  }
+
   return (
     <>
-      <color attach="background" args={['#010713']} />
-      <fog attach="fog" args={['#03182b', 7, 30]} />
+      <color attach="background" args={['#051830']} />
+      <fog attach="fog" args={['#0a2740', 9, 34]} />
 
-      <ambientLight color="#2b4d6e" intensity={0.55} />
-      <hemisphereLight color="#6ecbf5" groundColor="#041220" intensity={0.55} />
-      <directionalLight color="#bfe8ff" intensity={1.2} position={[2, 10, 4]} />
-      <pointLight color="#3a8cc7" intensity={1.5} position={[-3, 2, 3]} distance={14} />
-      <pointLight color="#2b6a9c" intensity={1.0} position={[3, -1, -3]} distance={12} />
+      <ambientLight color="#3a5d7a" intensity={0.7} />
+      <hemisphereLight color="#8fd4f5" groundColor="#06182a" intensity={0.7} />
+      <directionalLight color="#dff6ff" intensity={1.3} position={[2, 10, 4]} />
+      <pointLight color="#4a9cc7" intensity={2.0} position={[-2.5, 1.5, 3]} distance={16} />
+      <pointLight color="#2b6a9c" intensity={1.2} position={[3, -0.5, -2]} distance={14} />
+      <spotLight color="#6ecbf5" intensity={1.0} position={[0, 6, 0]} angle={0.5} penumbra={0.6} distance={18} />
 
       <UnderwaterBackdrop />
+      <EnvironmentModels quality={quality} />
       <SandFloor />
       <RockClusters />
       <SeaPlants density={quality.decorDensity} />
@@ -48,10 +59,11 @@ export function AquariumScene({ quality, selectedId, onSelect }: Props) {
           selected={selectedId === p.id}
           reducedMotion={quality.reducedMotion}
           onSelect={onSelect}
+          onRegister={handleRegister}
         />
       ))}
 
-      <CameraRig selectedId={selectedId} reducedMotion={quality.reducedMotion} />
+      <CameraRig selectedId={selectedId} reducedMotion={quality.reducedMotion} pokemonRefs={pokemonRefs} />
 
       <OrbitControls
         enablePan={false}

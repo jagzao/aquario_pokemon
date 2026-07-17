@@ -1,18 +1,19 @@
 import { useRef, useState, useEffect, useCallback } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { POKEMON_LIST } from '../../data/pokemon'
 
 type CameraState = 'intro' | 'idle' | 'focusing' | 'focused' | 'returning'
 
 type Props = {
   selectedId: string | null
   reducedMotion: boolean
+  pokemonRefs: React.MutableRefObject<Map<string, React.RefObject<THREE.Group | null>>>
 }
 
 const INTRO_START = new THREE.Vector3(0, 0.8, 15.5)
 const IDLE_POS = new THREE.Vector3(0, 1.2, 12)
 const IDLE_TARGET = new THREE.Vector3(0, 0, 0)
+const tmpVec = new THREE.Vector3()
 
 type State = {
   phase: CameraState
@@ -40,10 +41,10 @@ function createState(): State {
   }
 }
 
-export function CameraRig({ selectedId, reducedMotion }: Props) {
+export function CameraRig({ selectedId, reducedMotion, pokemonRefs }: Props) {
   const { camera } = useThree()
   const stateRef = useRef<State>(createState())
-  const [phase, setPhase] = useState<CameraState>('intro')
+  const [, setPhase] = useState<CameraState>('intro')
 
   useEffect(() => {
     camera.position.copy(INTRO_START)
@@ -76,52 +77,34 @@ export function CameraRig({ selectedId, reducedMotion }: Props) {
     return () => window.clearTimeout(id)
   }, [startTransition])
 
-  // Sync camera focus request via ref to avoid setState in effect warnings.
-  const focusRequestRef = useRef<{ id: string | null; returning: boolean }>({ id: null, returning: false })
-  useEffect(() => {
-    focusRequestRef.current.id = selectedId
-  }, [selectedId])
-
-  useEffect(() => {
-    if (phase === 'focused' || phase === 'focusing') {
-      focusRequestRef.current.returning = true
-    }
-  }, [phase])
-
   useFrame((stateFrame, delta) => {
     const s = stateRef.current
+    const selectedRef = selectedId ? pokemonRefs.current.get(selectedId) : undefined
 
-    // Handle focus transitions inside useFrame to comply with React Hooks lint rules.
-    if (focusRequestRef.current.id && s.phase !== 'focusing' && s.phase !== 'focused') {
-      const id = focusRequestRef.current.id
-      const pokemon = POKEMON_LIST.find((p) => p.id === id)
-      if (pokemon) {
-        const target = new THREE.Vector3(...pokemon.model.initialPosition)
-        const offset = new THREE.Vector3(0, 0.5, 4.2)
-        if (id === 'gyarados') offset.set(0, 0.6, 6.5)
-        if (id === 'psyduck') offset.set(0, 0.3, 3.6)
-        const focusPos = target.clone().add(offset)
-        focusPos.x = THREE.MathUtils.clamp(focusPos.x, -5, 5)
-        focusPos.y = THREE.MathUtils.clamp(focusPos.y, -1.5, 2.5)
-        focusPos.z = THREE.MathUtils.clamp(focusPos.z, 4, 12)
-        s.phase = 'focusing'
-        setPhase('focusing')
-        s.startTime = performance.now()
-        s.fromPos.copy(stateFrame.camera.position)
-        s.fromTarget.copy(s.currentTarget)
-        s.toPos.copy(focusPos)
-        s.toTarget.copy(target)
-      }
-      focusRequestRef.current.id = null
-    } else if (focusRequestRef.current.returning && (s.phase === 'focused' || s.phase === 'focusing')) {
-      s.phase = 'returning'
-      setPhase('returning')
-      s.startTime = performance.now()
-      s.fromPos.copy(stateFrame.camera.position)
-      s.fromTarget.copy(s.currentTarget)
-      s.toPos.copy(IDLE_POS)
-      s.toTarget.copy(IDLE_TARGET)
-      focusRequestRef.current.returning = false
+    // Trigger focus when a Pokémon is selected and we are not already focusing/focused on it.
+    if (selectedId && s.phase !== 'focusing' && s.phase !== 'focused') {
+      const ref = selectedRef?.current
+      const target = ref ? ref.getWorldPosition(tmpVec).clone() : new THREE.Vector3(0, 0, 0)
+      const offset = new THREE.Vector3(0, 0.5, 4.2)
+      if (selectedId === 'gyarados') offset.set(0, 0.6, 6.5)
+      if (selectedId === 'psyduck') offset.set(0, 0.3, 3.6)
+      const focusPos = target.clone().add(offset)
+      focusPos.x = THREE.MathUtils.clamp(focusPos.x, -5, 5)
+      focusPos.y = THREE.MathUtils.clamp(focusPos.y, -1.5, 2.5)
+      focusPos.z = THREE.MathUtils.clamp(focusPos.z, 4, 12)
+      startTransition('focusing', focusPos, target)
+      return
+    }
+
+    // Trigger return only when selectedId becomes null while focusing/focused.
+    if (!selectedId && (s.phase === 'focusing' || s.phase === 'focused')) {
+      startTransition('returning', IDLE_POS.clone(), IDLE_TARGET.clone())
+      return
+    }
+
+    // Smoothly follow the selected Pokémon while focused.
+    if (s.phase === 'focused' && selectedRef?.current) {
+      selectedRef.current.getWorldPosition(s.toTarget)
     }
 
     const now = performance.now()
@@ -135,6 +118,8 @@ export function CameraRig({ selectedId, reducedMotion }: Props) {
     } else if (s.phase === 'returning') {
       t = Math.min(1, elapsed / 0.85)
     } else if (s.phase === 'idle') {
+      t = 1
+    } else if (s.phase === 'focused') {
       t = 1
     }
 

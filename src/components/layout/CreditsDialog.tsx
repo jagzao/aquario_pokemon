@@ -21,8 +21,8 @@ export function CreditsDialog({ onClose }: { onClose: () => void }) {
         <h3>Modelos 3D</h3>
         <ul className="license-list">
           {MODEL_LICENSES.map((m) => (
-            <li key={m.pokemon}>
-              <strong>{m.pokemon}</strong> — autor: {m.author} · licencia: {m.license} · fuente:{' '}
+            <li key={m.id}>
+              <strong>{m.name}</strong> — autor: {m.author} · licencia: {m.license} · fuente:{' '}
               {m.sourceUrl.startsWith('http') ? (
                 <a href={m.sourceUrl} target="_blank" rel="noreferrer noopener">
                   {m.source}
@@ -30,7 +30,7 @@ export function CreditsDialog({ onClose }: { onClose: () => void }) {
               ) : (
                 m.source
               )}
-              {m.modified && <em> · {m.modifications}</em>}
+              {m.modified && <em> · {m.modifications.join(', ')}</em>}
             </li>
           ))}
         </ul>

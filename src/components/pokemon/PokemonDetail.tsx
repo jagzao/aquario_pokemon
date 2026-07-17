@@ -47,7 +47,13 @@ export function PokemonDetail({ pokemon, onClose }: { pokemon: PokemonData; onCl
       aria-label={`Detalle de ${pokemon.name}`}
     >
       <div className="detail-handle" aria-hidden="true" />
-      <button className="detail-close" onClick={onClose} aria-label="Cerrar detalle">
+      <button
+        className="detail-close"
+        type="button"
+        onClick={onClose}
+        onPointerDown={(e) => e.stopPropagation()}
+        aria-label="Cerrar detalle"
+      >
         <X size={20} />
       </button>
 

@@ -7,17 +7,17 @@ test('carga el acuario con canvas WebGL', async ({ page }) => {
   await expect(page.getByText('Toca una criatura para explorar')).toBeVisible()
 })
 
-test('selección por menú de criaturas abre y cambia el detalle', async ({ page }) => {
-  await page.goto('/')
-  for (const name of ['Squirtle', 'Psyduck', 'Gyarados']) {
+for (const name of ['Squirtle', 'Psyduck', 'Gyarados']) {
+  test(`abre detalle de ${name} desde el menú`, async ({ page }) => {
+    await page.goto('/')
     await page.getByRole('button', { name: 'Criaturas' }).click()
-    await page.getByRole('navigation', { name: 'Seleccionar criatura' }).getByRole('button', { name }).click()
+    const rosterButton = page.getByRole('navigation', { name: 'Seleccionar criatura' }).getByRole('button', { name })
+    await expect(rosterButton).toBeVisible()
+    await rosterButton.click()
     await expect(page.getByRole('complementary', { name: `Detalle de ${name}` })).toBeVisible()
     await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible()
-    await page.getByRole('button', { name: 'Cerrar detalle' }).click()
-    await expect(page.locator('.sheet')).toHaveCount(0)
-  }
-})
+  })
+}
 
 test('cerrar detalle', async ({ page }) => {
   await page.goto('/')
