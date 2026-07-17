@@ -1,0 +1,289 @@
+.canvas-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.canvas-wrap canvas {
+  touch-action: none;
+}
+
+.hint {
+  position: absolute;
+  bottom: 3.4rem;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.4rem 1rem;
+  pointer-events: none;
+  animation: hint-pulse 2.5s ease-in-out infinite;
+  white-space: nowrap;
+}
+
+@keyframes hint-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hint {
+    animation: none;
+  }
+}
+
+.keyboard-nav {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.5rem;
+}
+
+.kb-chip {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.kb-chip:hover,
+.kb-chip:focus-visible,
+.kb-chip.active {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Cargando */
+.loading-overlay {
+  display: grid;
+  place-items: center;
+  gap: 0.6rem;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  text-align: center;
+  width: 14rem;
+}
+
+.loading-spinner {
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+.loading-percent {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Panel de detalle: lateral en escritorio */
+.sheet {
+  position: fixed;
+  top: 3.6rem;
+  right: 0;
+  bottom: 0;
+  width: min(400px, 90vw);
+  z-index: 20;
+}
+
+.detail-panel {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border-left: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+  overflow: hidden;
+}
+
+.detail-handle {
+  display: none;
+}
+
+.detail-close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+}
+
+.detail-close:hover,
+.detail-close:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.detail-content {
+  overflow-y: auto;
+  padding: 1.25rem 1.5rem;
+}
+
+.detail-number {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  letter-spacing: 0.08em;
+}
+
+.detail-header h2 {
+  font-size: 1.5rem;
+  margin: 0.1rem 0;
+}
+
+.detail-category {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+.detail-types {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+
+.type-chip {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: #1d5f96;
+}
+
+.type-volador {
+  background: #6d84c9;
+}
+
+.detail-description {
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--text);
+  margin: 1rem 0;
+}
+
+.detail-content h3 {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  margin-bottom: 0.6rem;
+}
+
+.stat-row {
+  display: grid;
+  grid-template-columns: 5rem 1fr 2.2rem;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.45rem;
+  font-size: 0.78rem;
+}
+
+.stat-label {
+  color: var(--text-dim);
+}
+
+.stat-bar {
+  height: 0.45rem;
+  border-radius: 999px;
+  background: rgba(77, 195, 255, 0.12);
+  overflow: hidden;
+}
+
+.stat-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2a7fc4, var(--accent));
+}
+
+.stat-value {
+  text-align: right;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1.25rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.75rem;
+}
+
+.detail-badge {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.detail-model-note {
+  color: var(--text-dim);
+}
+
+/* Bottom sheet en celular */
+@media (max-width: 768px) {
+  .sheet {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 42vh;
+  }
+
+  .detail-panel {
+    border-left: none;
+    border-top: 1px solid var(--border);
+    border-radius: 1rem 1rem 0 0;
+  }
+
+  .detail-handle {
+    display: block;
+    width: 2.4rem;
+    height: 0.28rem;
+    border-radius: 999px;
+    background: var(--text-dim);
+    opacity: 0.5;
+    margin: 0.5rem auto 0;
+  }
+
+  .keyboard-nav {
+    bottom: 0.5rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: max-content;
+    max-width: 96vw;
+  }
+
+  /* Con el bottom sheet abierto, los chips suben para seguir accesibles */
+  .has-detail .keyboard-nav {
+    bottom: calc(42vh + 0.75rem);
+    z-index: 25;
+  }
+
+  .app-counter {
+    display: none;
+  }
+}
