@@ -76,6 +76,28 @@ export function pushOutOfTunnel(pos: THREE.Vector3, margin: number): void {
   pos.copy(tmpAxis).add(tmpPt)
 }
 
+const probe = new THREE.Vector3()
+const fwd = new THREE.Vector3()
+
+/**
+ * Exclusión para cuerpos largos (Gyarados): además del centro, sondea cabeza y
+ * cola a lo largo del eje del cuerpo y corrige la posición del grupo para que
+ * ninguna sonda invada la envolvente del túnel.
+ */
+export function pushBodyOutOfTunnel(group: THREE.Group, halfLength: number, margin: number): void {
+  const minDist = TUNNEL_CLEAR_RADIUS + margin
+  group.getWorldDirection(fwd)
+  for (const s of [-1, 1]) {
+    probe.copy(group.position).addScaledVector(fwd, halfLength * s)
+    const dist = closestAxisPoint(probe, tmpAxis)
+    if (dist < minDist && dist > 0.001) {
+      tmpPt.subVectors(probe, tmpAxis).multiplyScalar((minDist - dist) / dist)
+      group.position.add(tmpPt)
+    }
+  }
+  pushOutOfTunnel(group.position, margin)
+}
+
 const tmpTan = new THREE.Vector3()
 
 /**

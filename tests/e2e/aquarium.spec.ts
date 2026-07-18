@@ -46,7 +46,7 @@ test('modo seguimiento y volver al túnel', async ({ page }) => {
 for (const name of ['Squirtle', 'Psyduck', 'Gyarados']) {
   test(`abre detalle de ${name} desde el menú`, async ({ page }) => {
     await gotoApp(page)
-    await page.getByRole('button', { name: 'Criaturas' }).click()
+    await page.getByRole('button', { name: 'Criaturas', exact: true }).click()
     const rosterButton = page.getByRole('navigation', { name: 'Seleccionar criatura' }).getByRole('button', { name })
     await expect(rosterButton).toBeVisible()
     await rosterButton.click()
@@ -57,7 +57,7 @@ for (const name of ['Squirtle', 'Psyduck', 'Gyarados']) {
 
 test('cerrar detalle', async ({ page }) => {
   await gotoApp(page)
-  await page.getByRole('button', { name: 'Criaturas' }).click()
+  await page.getByRole('button', { name: 'Criaturas', exact: true }).click()
   await page.getByRole('navigation', { name: 'Seleccionar criatura' }).getByRole('button', { name: 'Squirtle' }).click()
   await page.getByRole('button', { name: 'Cerrar detalle' }).click()
   await expect(page.locator('.sheet')).toHaveCount(0)

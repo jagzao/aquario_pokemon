@@ -3,9 +3,10 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { FLOOR_Y } from '../../data/pokemon'
 
+// Parches alejados del corredor del túnel (ver TUNNEL_CURVE en behaviors/tunnelPath).
 const PATCHES = [
-  { x: -4.2, z: 0.2, count: 6, tall: 1.4, color: '#0f5c4e' },
-  { x: 3.8, z: -0.8, count: 5, tall: 1.2, color: '#146b57' },
+  { x: -4.6, z: 2.2, count: 6, tall: 1.4, color: '#0f5c4e' },
+  { x: 3.8, z: -2.9, count: 5, tall: 1.2, color: '#146b57' },
   { x: -2.2, z: 2.6, count: 4, tall: 1.0, color: '#186b4f' },
   { x: 2.4, z: 2.0, count: 5, tall: 1.3, color: '#0d4d45' },
 ]

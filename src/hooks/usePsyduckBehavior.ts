@@ -67,6 +67,9 @@ export function usePsyduckBehavior(
     const s = stateRef.current
     s.time += delta
 
+    // Exclusión permanente: ningún estado puede dejarlo sobre o dentro del túnel.
+    pushOutOfTunnel(group.position, 0.55)
+
     positions.get(pokemon.id)?.copy(group.position)
 
     if (s.time < s.waitUntil) return
@@ -191,5 +194,5 @@ function moveToward(group: THREE.Group, s: PsyduckState, m: PokemonData['movemen
   group.rotation.x = Math.sin(s.time * m.bobFrequency * 1.2) * 0.04 * bobFactor
 
   clampToAquarium(group.position, 0.2)
-  pushOutOfTunnel(group.position, 0.25)
+  pushOutOfTunnel(group.position, 0.55)
 }

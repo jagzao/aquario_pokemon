@@ -94,7 +94,8 @@ export const ENVIRONMENT_ASSETS: EnvironmentAsset[] = [
     category: 'plant',
     scale: 0.32,
     rotation: [0, 0.2, -0.04],
-    position: [-5.6, -2.58, 2.4],
+    // Fuera del corredor del túnel (la curva arranca en x -6.3, z 0.8).
+    position: [-6.4, -2.58, 3.4],
     mobileVisible: true,
   },
   {

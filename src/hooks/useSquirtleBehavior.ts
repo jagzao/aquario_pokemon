@@ -71,6 +71,9 @@ export function useSquirtleBehavior(
     const s = stateRef.current
     s.time += delta
 
+    // Exclusión permanente: ningún estado puede dejarlo dentro del túnel.
+    pushOutOfTunnel(group.position, 0.4)
+
     positions.get(pokemon.id)?.copy(group.position)
 
     if (s.time < s.waitUntil) return
@@ -157,7 +160,7 @@ export function useSquirtleBehavior(
       group.position.copy(pos)
       steerToward(group, tangent, m.turnSpeed * 1.2, delta, pokemon.model.forwardAxis)
       group.position.y += Math.sin(s.time * m.bobFrequency) * m.bobAmplitude * 0.4 * bobFactor * delta * 2
-      pushOutOfTunnel(group.position, 0.25)
+      pushOutOfTunnel(group.position, 0.4)
       if (t >= 1) {
         s.curve = null
         s.state = 'roamMid'
@@ -247,5 +250,5 @@ function moveToward(group: THREE.Group, s: SquirtleState, m: PokemonData['moveme
   group.rotation.x = Math.sin(s.time * 0.9) * 0.04 * bobFactor
 
   clampToAquarium(group.position, 0.15)
-  pushOutOfTunnel(group.position, 0.25)
+  pushOutOfTunnel(group.position, 0.4)
 }

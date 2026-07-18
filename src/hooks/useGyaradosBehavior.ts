@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { PokemonData } from '../types/pokemon'
 import { AQUARIUM, avoidOthers, clampToAquarium, pickTargetInBox, randomBetween, steerToward } from '../utils/swimHelpers'
-import { pointBesideTunnel, pushOutOfTunnel, TUNNEL_CLEAR_RADIUS, TUNNEL_CENTER_Y } from '../behaviors/tunnelPath'
+import { pointBesideTunnel, pushBodyOutOfTunnel, TUNNEL_CLEAR_RADIUS, TUNNEL_CENTER_Y } from '../behaviors/tunnelPath'
 import { worldState } from '../behaviors/worldState'
 
 type State = 'patrolWide' | 'deepArcTurn' | 'glidePast' | 'slowRise' | 'descendCurve' | 'crossOver'
@@ -69,6 +69,9 @@ export function useGyaradosBehavior(
     const s = stateRef.current
     s.time += delta
 
+    // Exclusión permanente del cuerpo completo, en cualquier estado.
+    pushBodyOutOfTunnel(group, 1.5, 0.9)
+
     positions.get(pokemon.id)?.copy(group.position)
 
     if (s.time < s.waitUntil) return
@@ -94,7 +97,7 @@ export function useGyaradosBehavior(
       const tangent = s.curve!.getTangent(t).normalize()
       group.position.copy(pos)
       // El arco de cruce ya pasa por encima; la exclusión solo corrige invasiones.
-      pushOutOfTunnel(group.position, s.state === 'crossOver' ? 0.6 : 1.0)
+      pushBodyOutOfTunnel(group, 1.5, s.state === 'crossOver' ? 0.5 : 0.9)
       steerToward(group, tangent, m.turnSpeed * 0.6, delta, pokemon.model.forwardAxis)
       if (t >= 1) {
         s.curve = null
@@ -233,5 +236,5 @@ function moveToward(group: THREE.Group, s: GyaradosState, m: PokemonData['moveme
   group.position.y += Math.sin(s.time * m.bobFrequency * 0.5) * m.bobAmplitude * 0.6 * bobFactor * delta * 2
 
   clampToAquarium(group.position, 0.5)
-  pushOutOfTunnel(group.position, 1.0)
+  pushBodyOutOfTunnel(group, 1.5, 0.9)
 }
