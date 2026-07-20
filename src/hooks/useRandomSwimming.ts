@@ -1,31 +1,68 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { PokemonData } from '../types/pokemon'
-import { AQUARIUM_BOUNDS, FLOOR_Y, WALL_MARGIN } from '../data/pokemon'
+import { AQUARIUM_BOUNDS, FLOOR_Y } from '../data/pokemon'
 import { movementRotation } from '../utils/movementOrientation'
 
-/** Posiciones compartidas para separación simple entre Pokémon. */
-const positions = new Map<string, THREE.Vector3>()
-
-const SEPARATION_DIST = 1.8
 const MOVEMENT_START_DELAY = 1.7 // segundos de quietud inicial
+const MIN_WALL_MARGIN = 0.3 // colchón fijo adicional sobre el radio del Pokémon
 
-function randomBetween(min: number, max: number) {
-  return min + Math.random() * (max - min)
+/**
+ * Margen de seguridad contra paredes/piso/techo, proporcional al tamaño del Pokémon
+ * (radio de su bounding sphere aproximada) para que ni su centro ni su volumen crucen
+ * el vidrio, sin importar hacia dónde esté rotado en un momento dado.
+ */
+function dynamicMargin(pokemon: PokemonData): number {
+  return pokemon.model.targetSize / 2 + MIN_WALL_MARGIN
 }
 
-function pickTarget(p: PokemonData, out: THREE.Vector3) {
-  const b = p.movement.bounds
-  if (b) {
-    out.set(randomBetween(b[0], b[1]), randomBetween(b[2], b[3]), randomBetween(b[4], b[5]))
-  } else {
-    out.set(
-      randomBetween(-AQUARIUM_BOUNDS.x + WALL_MARGIN, AQUARIUM_BOUNDS.x - WALL_MARGIN),
-      randomBetween(FLOOR_Y + WALL_MARGIN, AQUARIUM_BOUNDS.y - WALL_MARGIN),
-      randomBetween(-AQUARIUM_BOUNDS.z + WALL_MARGIN, AQUARIUM_BOUNDS.z - WALL_MARGIN),
+/** Aplica el margen a un rango [min, max]; si se invierte, colapsa al punto medio original. */
+function shrinkRange(min: number, max: number, margin: number): [number, number] {
+  const shrunkMin = min + margin
+  const shrunkMax = max - margin
+  if (shrunkMin >= shrunkMax) {
+    const mid = (min + max) / 2
+    return [mid, mid]
+  }
+  return [shrunkMin, shrunkMax]
+}
+
+/** Pasarela circular: cada Pokémon recorre un lazo cerrado propio alrededor de su posición inicial. */
+function buildLoopCurve(pokemon: PokemonData): THREE.CatmullRomCurve3 {
+  const b = pokemon.movement.bounds
+  const outer = b ?? [
+    -AQUARIUM_BOUNDS.x,
+    AQUARIUM_BOUNDS.x,
+    FLOOR_Y,
+    AQUARIUM_BOUNDS.y,
+    -AQUARIUM_BOUNDS.z,
+    AQUARIUM_BOUNDS.z,
+  ]
+  const margin = dynamicMargin(pokemon)
+  const [minX, maxX] = shrinkRange(outer[0], outer[1], margin)
+  const [minY, maxY] = shrinkRange(outer[2], outer[3], margin)
+  const [minZ, maxZ] = shrinkRange(outer[4], outer[5], margin)
+  const center = new THREE.Vector3(...pokemon.model.initialPosition)
+  const seed = pokemon.number
+  const spin = seed % 2 === 0 ? 1 : -1
+  const radiusX = 1.6 + (seed % 5) * 0.55
+  const radiusZ = radiusX * (0.55 + (seed % 3) * 0.15)
+  const phase = (seed % 7) * 0.6
+
+  const points: THREE.Vector3[] = []
+  const segments = 6
+  for (let i = 0; i <= segments; i++) {
+    const angle = spin * ((i / segments) * Math.PI * 2) + phase
+    points.push(
+      new THREE.Vector3(
+        THREE.MathUtils.clamp(center.x + Math.cos(angle) * radiusX, minX, maxX),
+        THREE.MathUtils.clamp(center.y + Math.sin(angle * 2 + phase) * radiusX * 0.18, minY, maxY),
+        THREE.MathUtils.clamp(center.z + Math.sin(angle) * radiusZ, minZ, maxZ),
+      ),
     )
   }
+  return new THREE.CatmullRomCurve3(points, true)
 }
 
 export function useRandomSwimming(
@@ -35,13 +72,8 @@ export function useRandomSwimming(
   reducedMotion: boolean,
 ) {
   const stateRef = useRef<{
-    target: THREE.Vector3
     waitUntil: number
     time: number
-    dir: THREE.Vector3
-    quat: THREE.Quaternion
-    up: THREE.Vector3
-    speedJitter: number
     curve: THREE.CatmullRomCurve3 | null
     curveTime: number
     curveDuration: number
@@ -49,26 +81,13 @@ export function useRandomSwimming(
 
   if (stateRef.current === null) {
     stateRef.current = {
-      target: new THREE.Vector3(...pokemon.model.initialPosition),
       waitUntil: MOVEMENT_START_DELAY + (pokemon.number % 7) * 0.08,
       time: 0,
-      dir: new THREE.Vector3(),
-      quat: new THREE.Quaternion(),
-      up: new THREE.Vector3(0, 1, 0),
-      speedJitter: 1,
       curve: null,
       curveTime: 0,
-      curveDuration: 1,
+      curveDuration: 10,
     }
   }
-
-  useEffect(() => {
-    const pos = new THREE.Vector3(...pokemon.model.initialPosition)
-    positions.set(pokemon.id, pos)
-    return () => {
-      positions.delete(pokemon.id)
-    }
-  }, [pokemon])
 
   useFrame((_, delta) => {
     const group = groupRef.current
@@ -78,92 +97,24 @@ export function useRandomSwimming(
     const m = pokemon.movement
     s.time += delta
 
-    const shared = positions.get(pokemon.id)
-    if (shared) shared.copy(group.position)
-
     if (s.time < s.waitUntil) return
 
     const speedFactor = selected ? 0.35 : 1
     const bobFactor = selected ? 0.4 : reducedMotion ? 0.3 : 1
 
-    if (pokemon.id === 'gyarados' && !selected) {
-      if (!s.curve) {
-        const points: THREE.Vector3[] = []
-        const center = new THREE.Vector3(...pokemon.model.initialPosition)
-        for (let i = 0; i <= 4; i++) {
-          const angle = (i / 4) * Math.PI * 2 + (pokemon.number % 5)
-          const r = 3 + (i % 2) * 1.5
-          points.push(
-            new THREE.Vector3(
-              THREE.MathUtils.clamp(center.x + Math.cos(angle) * r, -AQUARIUM_BOUNDS.x + WALL_MARGIN, AQUARIUM_BOUNDS.x - WALL_MARGIN),
-              THREE.MathUtils.clamp(center.y + Math.sin(angle * 2) * 0.8, FLOOR_Y + WALL_MARGIN, AQUARIUM_BOUNDS.y - WALL_MARGIN),
-              THREE.MathUtils.clamp(center.z + Math.sin(angle) * r * 0.6, -AQUARIUM_BOUNDS.z + WALL_MARGIN, AQUARIUM_BOUNDS.z - WALL_MARGIN),
-            ),
-          )
-        }
-        s.curve = new THREE.CatmullRomCurve3(points, true)
-        s.curveDuration = 14 * s.speedJitter
-        s.curveTime = 0
-      }
-      s.curveTime += delta * speedFactor
-      const t = (s.curveTime % s.curveDuration) / s.curveDuration
-      const pos = s.curve.getPoint(t)
-      const tangent = s.curve.getTangent(t).normalize()
-      group.position.copy(pos)
-      group.quaternion.slerp(movementRotation(tangent, pokemon.model.forwardAxis), Math.min(1, m.turnSpeed * 0.4 * delta))
-      group.position.y += Math.sin(s.time * m.bobFrequency * 0.6) * m.bobAmplitude * bobFactor * delta * 1.5
-      group.rotation.z = Math.sin(s.time * m.bobFrequency * 0.5) * 0.04 * bobFactor
-      return
+    if (!s.curve) {
+      s.curve = buildLoopCurve(pokemon)
+      s.curveDuration = Math.max(4, s.curve.getLength() / m.speed)
     }
 
-    s.dir.subVectors(s.target, group.position)
-    const dist = s.dir.length()
+    s.curveTime += delta * speedFactor
+    const t = (s.curveTime % s.curveDuration) / s.curveDuration
+    const pos = s.curve.getPointAt(t)
+    const tangent = s.curve.getTangentAt(t).normalize()
 
-    if (dist < 0.25) {
-      pickTarget(pokemon, s.target)
-      s.waitUntil = s.time + randomBetween(m.minWaitTime, m.maxWaitTime)
-      s.speedJitter = randomBetween(0.8, 1.2)
-      if (pokemon.id === 'gyarados') s.curve = null
-      return
-    }
-
-    s.dir.normalize()
-
-    for (const [id, other] of positions) {
-      if (id === pokemon.id) continue
-      const d = group.position.distanceTo(other)
-      if (d < SEPARATION_DIST && d > 0.001) {
-        s.dir.addScaledVector(
-          new THREE.Vector3().subVectors(group.position, other).normalize(),
-          (SEPARATION_DIST - d) / SEPARATION_DIST,
-        )
-        s.dir.normalize()
-      }
-    }
-
-    if (pokemon.id === 'psyduck') {
-      s.dir.x += Math.sin(s.time * 0.8) * 0.12
-      s.dir.z += Math.cos(s.time * 0.65) * 0.12
-      s.dir.normalize()
-    }
-
-    if (pokemon.id === 'squirtle' && !selected) {
-      if (s.time % 8 < 2) {
-        s.dir.z += 0.08
-        s.dir.normalize()
-      }
-    }
-
-    group.quaternion.slerp(movementRotation(s.dir, pokemon.model.forwardAxis), Math.min(1, m.turnSpeed * delta))
-
-    const step = m.speed * s.speedJitter * speedFactor * delta
-    group.position.addScaledVector(s.dir, Math.min(step, dist))
-
+    group.position.copy(pos)
+    group.quaternion.slerp(movementRotation(tangent, pokemon.model.forwardAxis), Math.min(1, m.turnSpeed * 0.5 * delta))
     group.position.y += Math.sin(s.time * m.bobFrequency) * m.bobAmplitude * bobFactor * delta * 2
-    group.rotation.z = Math.sin(s.time * m.bobFrequency * 0.7) * 0.06 * bobFactor
-
-    group.position.x = THREE.MathUtils.clamp(group.position.x, -AQUARIUM_BOUNDS.x + WALL_MARGIN, AQUARIUM_BOUNDS.x - WALL_MARGIN)
-    group.position.y = THREE.MathUtils.clamp(group.position.y, FLOOR_Y + WALL_MARGIN, AQUARIUM_BOUNDS.y - WALL_MARGIN)
-    group.position.z = THREE.MathUtils.clamp(group.position.z, -AQUARIUM_BOUNDS.z + WALL_MARGIN, AQUARIUM_BOUNDS.z - WALL_MARGIN)
+    group.rotation.z = Math.sin(s.time * m.bobFrequency * 0.6) * 0.05 * bobFactor
   })
 }
