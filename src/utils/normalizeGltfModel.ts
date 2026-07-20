@@ -15,7 +15,7 @@ export type NormalizedModelConfig = {
  * - No modifica la escena original cacheada.
  */
 export function normalizeGltfModel(
-  cloned: THREE.Group,
+  cloned: THREE.Object3D,
   config: NormalizedModelConfig,
 ): void {
   const box = new THREE.Box3().setFromObject(cloned)

@@ -40,7 +40,9 @@ export function PokemonModel({ pokemon, selected, reducedMotion, onSelect, onReg
   const groupRef = useRef<THREE.Group>(null)
   const [hovered, setHovered] = useState(false)
   const defaults = POKEMON_MODEL_DEFAULTS[pokemon.id]
-  const config = { ...defaults, ...pokemon.model }
+  // Memoizado: si se recrea en cada render, dispara de nuevo la normalización del
+  // GLB (ver NormalizedPokemonModel) cada vez que cambia hover/selección.
+  const config = useMemo(() => ({ ...defaults, ...pokemon.model }), [defaults, pokemon])
 
   useRandomSwimming(groupRef, pokemon, selected, reducedMotion)
 
@@ -85,6 +87,7 @@ export function PokemonModel({ pokemon, selected, reducedMotion, onSelect, onReg
   return (
     <group
       ref={groupRef}
+      name={pokemon.id}
       position={pokemon.model.initialPosition}
       onPointerDown={handlePointerDown}
       onPointerEnter={handlePointerEnter}
@@ -126,7 +129,6 @@ function NormalizedPokemonModel({
 }) {
   const { scene, animations } = useGLTF(pokemon.model.path)
   const groupRef = useRef<THREE.Group>(null)
-  const clonedRef = useRef<THREE.Group | null>(null)
   const { actions, names } = useAnimations(animations, groupRef)
 
   useEffect(() => {
@@ -139,17 +141,11 @@ function NormalizedPokemonModel({
     }
   }, [actions, names])
 
-  useEffect(() => {
-    if (!clonedRef.current) return
-    normalizeGltfModel(clonedRef.current, {
-      targetSize: config.targetSize,
-      sizeAxis: config.sizeAxis,
-      rotationOffset: config.rotationOffset,
-      centerOffset: config.centerOffset,
-      scaleMultiplier: config.scaleMultiplier,
-    })
-  }, [config])
-
+  // Clonar y normalizar en el mismo paso: normalizeGltfModel mide y transforma el
+  // objeto in-place, así que debe correr exactamente una vez sobre un clon recién
+  // creado a partir de `scene` (el original cacheado, nunca transformado). Si se
+  // separa en un useEffect aparte, cualquier re-render (incl. el doble-invoke de
+  // StrictMode) vuelve a medir un objeto ya transformado y compone la escala/rotación.
   const cloned = useMemo(() => {
     const c = SkeletonUtils.clone(scene)
     c.traverse((child) => {
@@ -159,12 +155,19 @@ function NormalizedPokemonModel({
         m.receiveShadow = false
       }
     })
+    normalizeGltfModel(c, {
+      targetSize: config.targetSize,
+      sizeAxis: config.sizeAxis,
+      rotationOffset: config.rotationOffset,
+      centerOffset: config.centerOffset,
+      scaleMultiplier: config.scaleMultiplier,
+    })
     return c
-  }, [scene])
+  }, [scene, config])
 
   return (
     <group ref={groupRef}>
-      <primitive ref={clonedRef} object={cloned} />
+      <primitive object={cloned} />
     </group>
   )
 }

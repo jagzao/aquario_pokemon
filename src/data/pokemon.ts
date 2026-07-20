@@ -18,7 +18,7 @@ export const POKEMON_LIST: PokemonData[] = [
     model: {
       path: '/models/pokemon/squirtle.glb',
       targetSize: 0.65,
-      sizeAxis: 'height',
+      sizeAxis: 'max',
       rotationOffset: [0, Math.PI / 2, 0],
       centerOffset: [0, -0.35, 0],
       forwardAxis: 'z',
@@ -46,7 +46,7 @@ export const POKEMON_LIST: PokemonData[] = [
     model: {
       path: '/models/pokemon/psyduck.glb',
       targetSize: 0.99,
-      sizeAxis: 'height',
+      sizeAxis: 'max',
       rotationOffset: [0, -Math.PI / 2, 0],
       centerOffset: [0, -0.45, 0],
       forwardAxis: 'z',
@@ -74,7 +74,7 @@ export const POKEMON_LIST: PokemonData[] = [
     model: {
       path: '/models/pokemon/gyarados.glb',
       targetSize: 4.07,
-      sizeAxis: 'length',
+      sizeAxis: 'max',
       rotationOffset: [0, -Math.PI / 2, 0],
       centerOffset: [0, -0.3, 0],
       forwardAxis: 'z',
@@ -102,7 +102,7 @@ export const POKEMON_LIST: PokemonData[] = [
     model: {
       path: '/models/pokemon/lapras.glb',
       targetSize: 2.27,
-      sizeAxis: 'length',
+      sizeAxis: 'max',
       rotationOffset: [0, 0, 0],
       centerOffset: [0, -0.3, 0],
       forwardAxis: 'z',
@@ -123,7 +123,7 @@ export const POKEMON_LIST: PokemonData[] = [
     model: {
       path: '/models/pokemon/greninja.glb',
       targetSize: 1.61,
-      sizeAxis: 'height',
+      sizeAxis: 'max',
       rotationOffset: [0, 0, 0],
       centerOffset: [0, -0.3, 0],
       forwardAxis: 'z',
@@ -144,7 +144,7 @@ export const POKEMON_LIST: PokemonData[] = [
     model: {
       path: '/models/pokemon/magikarp.glb',
       targetSize: 1.10,
-      sizeAxis: 'length',
+      sizeAxis: 'max',
       rotationOffset: [0, 0, 0],
       centerOffset: [0, -0.3, 0],
       forwardAxis: 'z',
@@ -165,7 +165,7 @@ export const POKEMON_LIST: PokemonData[] = [
     model: {
       path: '/models/pokemon/blastoise.glb',
       targetSize: 1.68,
-      sizeAxis: 'height',
+      sizeAxis: 'max',
       rotationOffset: [0, 0, 0],
       centerOffset: [0, -0.3, 0],
       forwardAxis: 'z',
@@ -186,7 +186,7 @@ export const POKEMON_LIST: PokemonData[] = [
     model: {
       path: '/models/pokemon/vaporeon.glb',
       targetSize: 1.19,
-      sizeAxis: 'length',
+      sizeAxis: 'max',
       rotationOffset: [0, 0, 0],
       centerOffset: [0, -0.3, 0],
       forwardAxis: 'z',
@@ -207,7 +207,7 @@ export const POKEMON_LIST: PokemonData[] = [
     model: {
       path: '/models/pokemon/toxapex.glb',
       targetSize: 0.89,
-      sizeAxis: 'width',
+      sizeAxis: 'max',
       rotationOffset: [0, 0, 0],
       centerOffset: [0, -0.3, 0],
       forwardAxis: 'z',
@@ -228,7 +228,7 @@ export const POKEMON_LIST: PokemonData[] = [
     model: {
       path: '/models/pokemon/oshawott.glb',
       targetSize: 0.65,
-      sizeAxis: 'height',
+      sizeAxis: 'max',
       rotationOffset: [0, 0, 0],
       centerOffset: [0, -0.3, 0],
       forwardAxis: 'z',
@@ -249,7 +249,7 @@ export const POKEMON_LIST: PokemonData[] = [
     model: {
       path: '/models/pokemon/froakie.glb',
       targetSize: 0.35,
-      sizeAxis: 'height',
+      sizeAxis: 'max',
       rotationOffset: [0, 0, 0],
       centerOffset: [0, -0.3, 0],
       forwardAxis: 'z',
@@ -270,7 +270,7 @@ export const POKEMON_LIST: PokemonData[] = [
     model: {
       path: '/models/pokemon/goldeen.glb',
       targetSize: 0.77,
-      sizeAxis: 'length',
+      sizeAxis: 'max',
       rotationOffset: [0, 0, 0],
       centerOffset: [0, -0.3, 0],
       forwardAxis: 'z',
@@ -333,7 +333,7 @@ export const POKEMON_LIST: PokemonData[] = [
     model: {
       path: '/models/pokemon/manaphy.glb',
       targetSize: 0.35,
-      sizeAxis: 'height',
+      sizeAxis: 'max',
       rotationOffset: [0, 0, 0],
       centerOffset: [0, -0.2, 0],
       forwardAxis: 'z',

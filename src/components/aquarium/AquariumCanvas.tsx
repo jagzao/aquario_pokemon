@@ -31,6 +31,20 @@ export function AquariumCanvas({ quality, selectedId, onSelect, onDeselect }: Pr
       shadows={false}
       camera={{ position: [0, 1.2, 12], fov: 55, near: 0.1, far: 60 }}
       onPointerMissed={onDeselect}
+      onCreated={(state) => {
+        // Expone la escena para inspección en tests e2e (Playwright); sin costo en runtime.
+        const w = window as unknown as {
+          __aquariumScene?: THREE.Scene
+          __getPokemonWorldBox?: (id: string) => { min: number[]; max: number[] } | null
+        }
+        w.__aquariumScene = state.scene
+        w.__getPokemonWorldBox = (id) => {
+          const obj = state.scene.getObjectByName(id)
+          if (!obj) return null
+          const box = new THREE.Box3().setFromObject(obj)
+          return { min: box.min.toArray(), max: box.max.toArray() }
+        }
+      }}
     >
       <Suspense fallback={<LoadingExperience />}>
         <AquariumScene quality={quality} selectedId={selectedId} onSelect={onSelect} />

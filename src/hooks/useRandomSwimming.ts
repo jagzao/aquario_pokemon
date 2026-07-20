@@ -9,12 +9,15 @@ const MOVEMENT_START_DELAY = 1.7 // segundos de quietud inicial
 const MIN_WALL_MARGIN = 0.3 // colchón fijo adicional sobre el radio del Pokémon
 
 /**
- * Margen de seguridad contra paredes/piso/techo, proporcional al tamaño del Pokémon
- * (radio de su bounding sphere aproximada) para que ni su centro ni su volumen crucen
- * el vidrio, sin importar hacia dónde esté rotado en un momento dado.
+ * Margen de seguridad contra paredes/piso/techo, proporcional al tamaño del Pokémon.
+ * targetSize calibra un único eje (o el mayor, con sizeAxis 'max'); en el peor caso
+ * el bounding box es un cubo de ese lado, cuya bounding sphere tiene radio
+ * targetSize * sqrt(3)/2. Se usa ese radio (no targetSize/2) porque el Pokémon rota
+ * libremente para encarar su dirección de nado, así que cualquier eje del mundo puede
+ * terminar alineado con la diagonal más larga del modelo.
  */
 function dynamicMargin(pokemon: PokemonData): number {
-  return pokemon.model.targetSize / 2 + MIN_WALL_MARGIN
+  return pokemon.model.targetSize * (Math.sqrt(3) / 2) + MIN_WALL_MARGIN
 }
 
 /** Aplica el margen a un rango [min, max]; si se invierte, colapsa al punto medio original. */
@@ -28,8 +31,10 @@ function shrinkRange(min: number, max: number, margin: number): [number, number]
   return [shrunkMin, shrunkMax]
 }
 
+type LoopBounds = { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number }
+
 /** Pasarela circular: cada Pokémon recorre un lazo cerrado propio alrededor de su posición inicial. */
-function buildLoopCurve(pokemon: PokemonData): THREE.CatmullRomCurve3 {
+function buildLoopCurve(pokemon: PokemonData): { curve: THREE.CatmullRomCurve3; bounds: LoopBounds } {
   const b = pokemon.movement.bounds
   const outer = b ?? [
     -AQUARIUM_BOUNDS.x,
@@ -43,6 +48,7 @@ function buildLoopCurve(pokemon: PokemonData): THREE.CatmullRomCurve3 {
   const [minX, maxX] = shrinkRange(outer[0], outer[1], margin)
   const [minY, maxY] = shrinkRange(outer[2], outer[3], margin)
   const [minZ, maxZ] = shrinkRange(outer[4], outer[5], margin)
+  const bounds: LoopBounds = { minX, maxX, minY, maxY, minZ, maxZ }
   const center = new THREE.Vector3(...pokemon.model.initialPosition)
   const seed = pokemon.number
   const spin = seed % 2 === 0 ? 1 : -1
@@ -62,7 +68,10 @@ function buildLoopCurve(pokemon: PokemonData): THREE.CatmullRomCurve3 {
       ),
     )
   }
-  return new THREE.CatmullRomCurve3(points, true)
+  // Catmull-Rom es una curva de interpolación: puede sobrepasar (overshoot) el casco
+  // convexo de sus puntos de control entre segmentos, aunque cada punto esté clampeado.
+  // El clamp final por frame (más abajo) es la garantía real de que no cruce paredes/piso.
+  return { curve: new THREE.CatmullRomCurve3(points, true), bounds }
 }
 
 export function useRandomSwimming(
@@ -75,6 +84,7 @@ export function useRandomSwimming(
     waitUntil: number
     time: number
     curve: THREE.CatmullRomCurve3 | null
+    bounds: LoopBounds | null
     curveTime: number
     curveDuration: number
   } | null>(null)
@@ -84,6 +94,7 @@ export function useRandomSwimming(
       waitUntil: MOVEMENT_START_DELAY + (pokemon.number % 7) * 0.08,
       time: 0,
       curve: null,
+      bounds: null,
       curveTime: 0,
       curveDuration: 10,
     }
@@ -103,7 +114,9 @@ export function useRandomSwimming(
     const bobFactor = selected ? 0.4 : reducedMotion ? 0.3 : 1
 
     if (!s.curve) {
-      s.curve = buildLoopCurve(pokemon)
+      const built = buildLoopCurve(pokemon)
+      s.curve = built.curve
+      s.bounds = built.bounds
       s.curveDuration = Math.max(4, s.curve.getLength() / m.speed)
     }
 
@@ -111,10 +124,19 @@ export function useRandomSwimming(
     const t = (s.curveTime % s.curveDuration) / s.curveDuration
     const pos = s.curve.getPointAt(t)
     const tangent = s.curve.getTangentAt(t).normalize()
+    const b = s.bounds!
 
-    group.position.copy(pos)
+    group.position.set(
+      THREE.MathUtils.clamp(pos.x, b.minX, b.maxX),
+      THREE.MathUtils.clamp(pos.y, b.minY, b.maxY),
+      THREE.MathUtils.clamp(pos.z, b.minZ, b.maxZ),
+    )
     group.quaternion.slerp(movementRotation(tangent, pokemon.model.forwardAxis), Math.min(1, m.turnSpeed * 0.5 * delta))
-    group.position.y += Math.sin(s.time * m.bobFrequency) * m.bobAmplitude * bobFactor * delta * 2
+    group.position.y = THREE.MathUtils.clamp(
+      group.position.y + Math.sin(s.time * m.bobFrequency) * m.bobAmplitude * bobFactor * delta * 2,
+      b.minY,
+      b.maxY,
+    )
     group.rotation.z = Math.sin(s.time * m.bobFrequency * 0.6) * 0.05 * bobFactor
   })
 }
