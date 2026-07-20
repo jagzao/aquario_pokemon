@@ -1,13 +1,13 @@
 {
   "currentFeature": "pokemon-size-physics",
-  "currentStage": "auto-implement",
-  "lastAgent": "/spec",
+  "currentStage": "quality-runner",
+  "lastAgent": "/auto-implement",
   "lastUpdated": "2026-07-20T00:00:00.000Z",
   "blockers": [],
   "humanApprovalRequired": false,
   "stages": {
     "spec": { "status": "done", "completedAt": "2026-07-20T00:00:00.000Z" },
-    "auto-implement": { "status": "pending", "completedAt": null },
+    "auto-implement": { "status": "done", "completedAt": "2026-07-20T00:00:00.000Z" },
     "quality-runner": { "status": "pending", "completedAt": null }
   }
 }
