@@ -26,8 +26,8 @@ export const POKEMON_LIST: PokemonData[] = [
       initialPosition: [-2.0, -0.15, 1.0],
     },
     movement: {
-      speed: 1.2,
-      turnSpeed: 3.5,
+      speed: 0.72,
+      turnSpeed: 2.45,
       minWaitTime: 0.8,
       maxWaitTime: 2.2,
       bobAmplitude: 0.06,
@@ -54,8 +54,8 @@ export const POKEMON_LIST: PokemonData[] = [
       initialPosition: [2.0, -0.7, 0.6],
     },
     movement: {
-      speed: 0.7,
-      turnSpeed: 2,
+      speed: 0.42,
+      turnSpeed: 1.4,
       minWaitTime: 1.5,
       maxWaitTime: 4,
       bobAmplitude: 0.18,
@@ -82,8 +82,8 @@ export const POKEMON_LIST: PokemonData[] = [
       initialPosition: [-0.5, 0.6, -2.4],
     },
     movement: {
-      speed: 0.9,
-      turnSpeed: 1.2,
+      speed: 0.54,
+      turnSpeed: 0.84,
       minWaitTime: 0.8,
       maxWaitTime: 2.5,
       bobAmplitude: 0.12,
@@ -109,7 +109,7 @@ export const POKEMON_LIST: PokemonData[] = [
       scaleMultiplier: 1,
       initialPosition: [4.5, -1.0, -2.0],
     },
-    movement: { speed: 0.7, turnSpeed: 1.4, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.1, bobFrequency: 1.4 },
+    movement: { speed: 0.42, turnSpeed: 0.98, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.1, bobFrequency: 1.4 },
   },
   {
     id: 'greninja',
@@ -130,7 +130,7 @@ export const POKEMON_LIST: PokemonData[] = [
       scaleMultiplier: 1,
       initialPosition: [-4.5, 0.5, 2.5],
     },
-    movement: { speed: 1.3, turnSpeed: 2.2, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.09, bobFrequency: 2.0 },
+    movement: { speed: 0.78, turnSpeed: 1.54, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.09, bobFrequency: 2.0 },
   },
   {
     id: 'magikarp',
@@ -151,7 +151,7 @@ export const POKEMON_LIST: PokemonData[] = [
       scaleMultiplier: 1,
       initialPosition: [1.0, -1.8, 3.0],
     },
-    movement: { speed: 1.0, turnSpeed: 3.0, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.14, bobFrequency: 2.4 },
+    movement: { speed: 0.6, turnSpeed: 2.1, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.14, bobFrequency: 2.4 },
   },
   {
     id: 'blastoise',
@@ -172,7 +172,7 @@ export const POKEMON_LIST: PokemonData[] = [
       scaleMultiplier: 1,
       initialPosition: [-3.0, -0.5, -1.0],
     },
-    movement: { speed: 0.85, turnSpeed: 1.6, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.1, bobFrequency: 1.6 },
+    movement: { speed: 0.51, turnSpeed: 1.12, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.1, bobFrequency: 1.6 },
   },
   {
     id: 'vaporeon',
@@ -193,7 +193,7 @@ export const POKEMON_LIST: PokemonData[] = [
       scaleMultiplier: 1,
       initialPosition: [3.0, 0.2, 2.8],
     },
-    movement: { speed: 0.75, turnSpeed: 2.0, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.1, bobFrequency: 1.8 },
+    movement: { speed: 0.45, turnSpeed: 1.4, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.1, bobFrequency: 1.8 },
   },
   {
     id: 'toxapex',
@@ -214,7 +214,7 @@ export const POKEMON_LIST: PokemonData[] = [
       scaleMultiplier: 1,
       initialPosition: [-1.5, -2.0, -3.0],
     },
-    movement: { speed: 0.5, turnSpeed: 1.8, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.06, bobFrequency: 1.2 },
+    movement: { speed: 0.3, turnSpeed: 1.26, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.06, bobFrequency: 1.2 },
   },
   {
     id: 'oshawott',
@@ -235,7 +235,7 @@ export const POKEMON_LIST: PokemonData[] = [
       scaleMultiplier: 1,
       initialPosition: [5.0, 0.8, 0.5],
     },
-    movement: { speed: 0.6, turnSpeed: 2.8, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.12, bobFrequency: 2.0 },
+    movement: { speed: 0.36, turnSpeed: 1.96, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.12, bobFrequency: 2.0 },
   },
   {
     id: 'froakie',
@@ -256,7 +256,7 @@ export const POKEMON_LIST: PokemonData[] = [
       scaleMultiplier: 1,
       initialPosition: [-5.0, -1.0, 0.0],
     },
-    movement: { speed: 0.85, turnSpeed: 3.2, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.1, bobFrequency: 2.2 },
+    movement: { speed: 0.51, turnSpeed: 2.24, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.1, bobFrequency: 2.2 },
   },
   {
     id: 'goldeen',
@@ -277,7 +277,7 @@ export const POKEMON_LIST: PokemonData[] = [
       scaleMultiplier: 1,
       initialPosition: [0.5, -1.5, -3.8],
     },
-    movement: { speed: 0.75, turnSpeed: 3.0, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.13, bobFrequency: 2.3 },
+    movement: { speed: 0.45, turnSpeed: 2.1, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.13, bobFrequency: 2.3 },
   },
   {
     id: 'tentacool',
@@ -298,7 +298,7 @@ export const POKEMON_LIST: PokemonData[] = [
       scaleMultiplier: 1,
       initialPosition: [2.5, -2.0, -1.5],
     },
-    movement: { speed: 0.8, turnSpeed: 2.0, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.12, bobFrequency: 1.6 },
+    movement: { speed: 0.48, turnSpeed: 1.4, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.12, bobFrequency: 1.6 },
   },
   {
     id: 'tentacruel',
@@ -319,7 +319,7 @@ export const POKEMON_LIST: PokemonData[] = [
       scaleMultiplier: 1,
       initialPosition: [-2.5, 0.0, 3.5],
     },
-    movement: { speed: 0.9, turnSpeed: 1.8, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.1, bobFrequency: 1.5 },
+    movement: { speed: 0.54, turnSpeed: 1.26, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.1, bobFrequency: 1.5 },
   },
   {
     id: 'manaphy',
@@ -340,7 +340,7 @@ export const POKEMON_LIST: PokemonData[] = [
       scaleMultiplier: 1,
       initialPosition: [0.0, 1.5, 1.5],
     },
-    movement: { speed: 0.9, turnSpeed: 2.5, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.15, bobFrequency: 1.8 },
+    movement: { speed: 0.54, turnSpeed: 1.75, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.15, bobFrequency: 1.8 },
   },
 ]
 

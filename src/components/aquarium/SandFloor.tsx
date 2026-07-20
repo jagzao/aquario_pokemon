@@ -2,7 +2,7 @@ import { useMemo, useRef, useLayoutEffect } from 'react'
 import * as THREE from 'three'
 import { AQUARIUM_BOUNDS, FLOOR_Y } from '../../data/pokemon'
 
-const GEO = new THREE.PlaneGeometry(AQUARIUM_BOUNDS.x * 2.1, AQUARIUM_BOUNDS.z * 2.1, 40, 32)
+const GEO = new THREE.PlaneGeometry(AQUARIUM_BOUNDS.x * 4.5, AQUARIUM_BOUNDS.z * 4.5, 40, 32)
 const positions = GEO.attributes.position as THREE.BufferAttribute
 for (let i = 0; i < positions.count; i++) {
   const x = positions.getX(i)
@@ -42,7 +42,7 @@ export function SandFloor() {
   const floorMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: '#2a3f52',
+        color: '#8a7a58',
         roughness: 0.95,
         metalness: 0,
       }),
