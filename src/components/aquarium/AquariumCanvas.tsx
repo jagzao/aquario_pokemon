@@ -88,7 +88,11 @@ export function AquariumCanvas({ quality, selectedId, onSelect, onDeselect, avai
             return node !== null
           }
 
-          const steps = [0, 0.25, -0.25, 0.45, -0.45]
+          // Grilla más fina que antes: con Pokémon muy chicos (targetSize
+          // reducido a propósito) el AABB proyectado es minúsculo y una
+          // grilla rala tiene baja probabilidad de caer sobre la malla real
+          // en cualquier frame dado.
+          const steps = [0, 0.15, -0.15, 0.3, -0.3, 0.45, -0.45]
           for (const fy of steps) {
             for (const fx of steps) {
               const ndcX = (minX + maxX) / 2 + fx * (maxX - minX)
