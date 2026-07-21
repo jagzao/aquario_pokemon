@@ -7,8 +7,8 @@ declare global {
 }
 
 const RIGGED = [
-  { id: 'squirtle', bones: ['Tail1_040', 'Tail2_041', 'Tail3_042'], maxAmplitude: 0.21 },
-  { id: 'psyduck', bones: ['024_Tail1_023', '025_Tail2_024'], maxAmplitude: 0.21 },
+  { id: 'squirtle', bones: ['Tail1_040', 'Tail2_041', 'Tail3_042'], maxAmplitude: 0.9 },
+  { id: 'psyduck', bones: ['024_Tail1_023', '025_Tail2_024'], maxAmplitude: 0.75 },
 ]
 
 test('la cola de Squirtle y Psyduck se mueve con el tiempo', async ({ page }) => {

@@ -12,11 +12,12 @@ export function UnderwaterBackdrop() {
       const b = Math.cos(i * 19.7) * 26443.8329
       const rx = a - Math.floor(a)
       const rz = b - Math.floor(b)
+      const s = 0.6 + rx * 1.0
       items.push({
         x: (rx * 2 - 1) * (AQUARIUM_BOUNDS.x - 0.8),
-        y: FLOOR_Y - 0.4,
+        y: FLOOR_Y + s * 0.3,
         z: -AQUARIUM_BOUNDS.z + 0.2 + rz * 1.2,
-        s: 0.6 + rx * 1.0,
+        s,
         rot: rx * Math.PI,
       })
     }
@@ -31,13 +32,13 @@ export function UnderwaterBackdrop() {
   return (
     <group ref={groupRef}>
       {/* Gradiente trasero oscuro */}
-      <mesh position={[0, 0.5, -AQUARIUM_BOUNDS.z - 0.5]} rotation={[0, 0, 0]}>
-        <planeGeometry args={[AQUARIUM_BOUNDS.x * 3.2, AQUARIUM_BOUNDS.y * 2.4, 1, 1]} />
+      <mesh position={[0, 0.5, -AQUARIUM_BOUNDS.z - 6]} rotation={[0, 0, 0]}>
+        <planeGeometry args={[AQUARIUM_BOUNDS.x * 6, AQUARIUM_BOUNDS.y * 3, 1, 1]} />
         <meshBasicMaterial color="#041220" transparent opacity={0.95} />
       </mesh>
 
       {rocks.map((r, i) => (
-        <mesh key={i} position={[r.x, r.y + r.s * 0.25, r.z]} rotation={[0.2, r.rot, 0]} scale={[r.s, r.s * 0.6, r.s * 0.5]} material={mat}>
+        <mesh key={i} position={[r.x, r.y, r.z]} rotation={[0.2, r.rot, 0]} scale={[r.s, r.s * 0.6, r.s * 0.5]} material={mat}>
           <dodecahedronGeometry args={[0.5, 0]} />
         </mesh>
       ))}

@@ -34,9 +34,9 @@ export const POKEMON_LIST: PokemonData[] = [
       bobFrequency: 2.2,
     },
     boneSway: [
-      { boneName: 'Tail1_040', axis: 'y', amplitude: 0.1, phaseOffset: 0 },
-      { boneName: 'Tail2_041', axis: 'y', amplitude: 0.16, phaseOffset: 0.6 },
-      { boneName: 'Tail3_042', axis: 'y', amplitude: 0.21, phaseOffset: 1.2 },
+      { boneName: 'Tail1_040', axis: 'y', amplitude: 0.35, phaseOffset: 0 },
+      { boneName: 'Tail2_041', axis: 'y', amplitude: 0.6, phaseOffset: 0.6 },
+      { boneName: 'Tail3_042', axis: 'y', amplitude: 0.9, phaseOffset: 1.2 },
     ],
   },
   {
@@ -50,7 +50,7 @@ export const POKEMON_LIST: PokemonData[] = [
     stats: { hp: 50, attack: 52, defense: 48, specialAttack: 65, specialDefense: 50, speed: 55 },
     model: {
       path: '/models/pokemon/psyduck.glb',
-      targetSize: 2.035,
+      targetSize: 0.02035,
       sizeAxis: 'max',
       rotationOffset: [0, -Math.PI / 2, 0],
       centerOffset: [0, -0.45, 0],
@@ -67,8 +67,8 @@ export const POKEMON_LIST: PokemonData[] = [
       bobFrequency: 1.6,
     },
     boneSway: [
-      { boneName: '024_Tail1_023', axis: 'y', amplitude: 0.12, phaseOffset: 0 },
-      { boneName: '025_Tail2_024', axis: 'y', amplitude: 0.21, phaseOffset: 0.7 },
+      { boneName: '024_Tail1_023', axis: 'y', amplitude: 0.4, phaseOffset: 0 },
+      { boneName: '025_Tail2_024', axis: 'y', amplitude: 0.75, phaseOffset: 0.7 },
     ],
   },
   {
