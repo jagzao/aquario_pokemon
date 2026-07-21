@@ -12,11 +12,19 @@ This work is based on "Squirtle" (https://sketchfab.com/3d-models/squirtle-df11c
 
 #### Psyduck
 
-PENDIENTE — completar al integrar el GLB.
+This work is based on "Psyduck" (https://sketchfab.com/3d-models/psyduck-fb1fc117788d41c3840f90143095fc5f) by nguyenlouis32 (https://sketchfab.com/nguyenlouis32) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Modificado: conversión, reducción y optimización para WebGL.
 
 #### Gyarados
 
-PENDIENTE — completar al integrar el GLB.
+This work is based on "Gyarados by Stam" (https://sketchfab.com/3d-models/gyarados-by-stam-cd4aad0cd73d406fb2140903b5f0e0b0) by stam3D (https://sketchfab.com/stam3D) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Modificado: conversión, reducción y optimización para WebGL.
+
+#### Lapras
+
+This work is based on "Lapras" (https://sketchfab.com/3d-models/lapras-0c8aaffdf1cf464c871ebe5fa2f15ce8) by nguyenlouis32 (https://sketchfab.com/nguyenlouis32) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Modificado: conversión, reducción y optimización para WebGL.
+
+#### Magikarp
+
+PENDIENTE — el archivo fuente (`modelos3d/magikarp/scene.gltf`) tiene el bind pose del esqueleto roto (se reproduce igual con una copia sin pérdida, no es un problema de la conversión); no se integró. Ver `.agents/memory/bugs/magikarp-skin-bind-broken.md`.
 
 ## Assets ambientales
 

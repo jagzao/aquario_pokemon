@@ -40,7 +40,7 @@ export function useBoneSway(
     }
 
     const speedFactor = selected ? 0.35 : 1
-    const frequency = Math.max(MIN_FREQUENCY, baseSpeed * speedFactor * 2)
+    const frequency = Math.max(MIN_FREQUENCY, baseSpeed * speedFactor * 3)
     const time = clock.elapsedTime
 
     for (const { bone, config: boneConfig, restRotation } of cacheRef.current.bones) {

@@ -163,5 +163,15 @@
     "sourceUrl": "https://sketchfab.com/3d-models/gyarados-by-stam-cd4aad0cd73d406fb2140903b5f0e0b0",
     "modified": true,
     "modifications": ["Conversión, reducción y optimización para WebGL"]
+  },
+  {
+    "id": "pokemon-lapras",
+    "name": "Lapras",
+    "author": "nguyenlouis32",
+    "source": "Sketchfab",
+    "license": "CC-BY-4.0",
+    "sourceUrl": "https://sketchfab.com/3d-models/lapras-0c8aaffdf1cf464c871ebe5fa2f15ce8",
+    "modified": true,
+    "modifications": ["Conversión, reducción y optimización para WebGL"]
   }
 ]
