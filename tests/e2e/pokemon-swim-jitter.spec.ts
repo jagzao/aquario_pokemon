@@ -2,7 +2,10 @@ import { test, expect } from '@playwright/test'
 
 // Solo los Pokémon con GLB real se montan en la escena (pokemon-honest-availability):
 // los que caen a fallback ya no se renderizan, así que no tiene sentido muestrearlos.
-const IDS = ['squirtle', 'psyduck', 'gyarados', 'lapras']
+const IDS = [
+  'squirtle', 'psyduck', 'gyarados', 'lapras', 'blastoise', 'froakie',
+  'goldeen', 'greninja', 'manaphy', 'oshawott', 'tentacool', 'tentacruel',
+]
 
 // Umbral generoso: antes del fix se veían saltos de hasta 174°/frame (snap visible).
 // Un giro rápido legítimo puede rondar 30-40°/frame; 90° sigue siendo una cota muy

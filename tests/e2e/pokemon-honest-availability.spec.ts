@@ -8,11 +8,11 @@ declare global {
 }
 
 // Únicos Pokémon con GLB real hoy (ver .agents/memory/tasks/pokemon-honest-availability.md).
-const READY_IDS = ['squirtle', 'psyduck', 'gyarados', 'lapras']
-const NOT_READY_NAMES = [
-  'Greninja', 'Magikarp', 'Blastoise', 'Vaporeon', 'Toxapex',
-  'Oshawott', 'Froakie', 'Goldeen', 'Tentacool', 'Tentacruel', 'Manaphy',
+const READY_IDS = [
+  'squirtle', 'psyduck', 'gyarados', 'lapras', 'blastoise', 'froakie',
+  'goldeen', 'greninja', 'manaphy', 'oshawott', 'tentacool', 'tentacruel',
 ]
+const NOT_READY_NAMES = ['Magikarp', 'Vaporeon', 'Toxapex']
 
 test('el contador refleja solo los Pokémon con modelo real cargado', async ({ page }) => {
   await page.goto('/')
@@ -43,7 +43,7 @@ test('los Pokémon sin modelo real aparecen como "próximamente" y no tienen pre
 
 for (const id of ['squirtle', 'psyduck']) {
   test(`click real (no por menú) selecciona a ${id}`, async ({ page }) => {
-    test.setTimeout(45_000)
+    test.setTimeout(90_000)
     await page.goto('/')
     await page.waitForTimeout(3000)
 
@@ -52,10 +52,12 @@ for (const id of ['squirtle', 'psyduck']) {
     // mismo pixel en el mismo tick de JS — sin esto, el round-trip Node↔
     // navegador entre "calcular posición" y "clickear" le daba tiempo a otra
     // criatura grande a cruzarse por delante. Gyarados es lento y grande y
-    // puede tapar a Psyduck por varios segundos seguidos, así que la ventana
-    // de reintento tiene que cubrir al menos un ciclo de su curva de nado.
+    // puede tapar a Psyduck por varios segundos seguidos. Además, Squirtle y
+    // Psyduck tienen targetSize muy chico a propósito (0.02333), así que su
+    // huella en pantalla es minúscula y la grilla necesita más intentos para
+    // caer sobre la malla real en algún frame.
     let clicked = false
-    for (let attempt = 0; attempt < 60 && !clicked; attempt++) {
+    for (let attempt = 0; attempt < 150 && !clicked; attempt++) {
       clicked = (await page.evaluate((id) => window.__clickPokemon?.(id) ?? false, id)) === true
       if (!clicked) await page.waitForTimeout(500)
     }

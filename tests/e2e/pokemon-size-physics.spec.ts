@@ -5,7 +5,10 @@ const FLOOR_Y = -2.6
 
 // Solo los Pokémon con GLB real se montan en la escena (pokemon-honest-availability):
 // los que caen a fallback ya no se renderizan, así que no tiene sentido medirlos.
-const IDS = ['squirtle', 'psyduck', 'gyarados', 'lapras']
+const IDS = [
+  'squirtle', 'psyduck', 'gyarados', 'lapras', 'blastoise', 'froakie',
+  'goldeen', 'greninja', 'manaphy', 'oshawott', 'tentacool', 'tentacruel',
+]
 
 declare global {
   interface Window {
