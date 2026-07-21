@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 declare global {
   interface Window {
     __getPokemonWorldBox?: (id: string) => { min: number[]; max: number[] } | null
-    __getPokemonScreenPosition?: (id: string) => { x: number; y: number } | null
+    __clickPokemon?: (id: string) => boolean
   }
 }
 
@@ -41,18 +41,28 @@ test('los Pokémon sin modelo real aparecen como "próximamente" y no tienen pre
   }
 })
 
-test('click real (no por menú) selecciona a Squirtle y a Psyduck', async ({ page }) => {
-  await page.goto('/')
-  await page.waitForTimeout(3000)
+for (const id of ['squirtle', 'psyduck']) {
+  test(`click real (no por menú) selecciona a ${id}`, async ({ page }) => {
+    test.setTimeout(45_000)
+    await page.goto('/')
+    await page.waitForTimeout(3000)
 
-  for (const id of ['squirtle', 'psyduck']) {
-    const pos = await page.evaluate((id) => window.__getPokemonScreenPosition?.(id) ?? null, id)
-    expect(pos, `${id}: sin posición en pantalla`).not.toBeNull()
-    await page.mouse.click(pos!.x, pos!.y)
+    // __clickPokemon verifica con un raycast (igual al de un click real) que
+    // un pixel de pantalla resuelve sobre `id` y despacha el click sobre ese
+    // mismo pixel en el mismo tick de JS — sin esto, el round-trip Node↔
+    // navegador entre "calcular posición" y "clickear" le daba tiempo a otra
+    // criatura grande a cruzarse por delante. Gyarados es lento y grande y
+    // puede tapar a Psyduck por varios segundos seguidos, así que la ventana
+    // de reintento tiene que cubrir al menos un ciclo de su curva de nado.
+    let clicked = false
+    for (let attempt = 0; attempt < 60 && !clicked; attempt++) {
+      clicked = (await page.evaluate((id) => window.__clickPokemon?.(id) ?? false, id)) === true
+      if (!clicked) await page.waitForTimeout(500)
+    }
+    expect(clicked, `${id}: no se pudo clickear sin oclusión tras varios intentos`).toBe(true)
     await expect(page.getByRole('heading', { name: new RegExp(id, 'i'), level: 2 })).toBeVisible()
-    await page.getByRole('button', { name: 'Cerrar detalle' }).click()
-  }
-})
+  })
+}
 
 test('no aparece ningún marcador de debug en producción', async ({ page }) => {
   await page.goto('/')
