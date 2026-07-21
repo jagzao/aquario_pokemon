@@ -1,12 +1,11 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useMemo, useState } from 'react'
-import { Billboard, useGLTF, useAnimations } from '@react-three/drei'
+import { useGLTF, useAnimations } from '@react-three/drei'
 import * as THREE from 'three'
 import { SkeletonUtils } from 'three-stdlib'
 import type { PokemonData } from '../../types/pokemon'
 import { useRandomSwimming } from '../../hooks/useRandomSwimming'
 import { useBoneSway } from '../../hooks/useBoneSway'
 import { ErrorBoundary } from '../common/ErrorBoundary'
-import { ProceduralPokemonFallback } from './ProceduralPokemonFallback'
 import { normalizeGltfModel } from '../../utils/normalizeGltfModel'
 import { POKEMON_MODEL_DEFAULTS } from '../../utils/modelConfig'
 
@@ -16,25 +15,10 @@ type Props = {
   reducedMotion: boolean
   onSelect: (id: string) => void
   onRegister: (id: string, ref: React.RefObject<THREE.Group | null>) => void
+  onBroken: (id: string) => void
 }
 
-function DevFallbackMarker() {
-  if (!import.meta.env.DEV) return null
-  // Billboard cancela la orientación del grupo padre (que rota para encarar el
-  // rumbo de nado); sin esto, este plano barre un arco enorme por cada giro,
-  // atravesando paredes/piso visualmente. El offset se mantiene chico para
-  // acotar el radio de barrido que sí hereda de la posición del padre.
-  return (
-    <Billboard position={[0, 0.45, 0]}>
-      <mesh>
-        <planeGeometry args={[0.6, 0.12]} />
-        <meshBasicMaterial color="#d43f3f" transparent opacity={0.9} depthTest={false} />
-      </mesh>
-    </Billboard>
-  )
-}
-
-export function PokemonModel({ pokemon, selected, reducedMotion, onSelect, onRegister }: Props) {
+export function PokemonModel({ pokemon, selected, reducedMotion, onSelect, onRegister, onBroken }: Props) {
   const groupRef = useRef<THREE.Group>(null)
   const [hovered, setHovered] = useState(false)
   const defaults = POKEMON_MODEL_DEFAULTS[pokemon.id]
@@ -58,9 +42,10 @@ export function PokemonModel({ pokemon, selected, reducedMotion, onSelect, onReg
 
   const handleError = useCallback(() => {
     if (import.meta.env.DEV) {
-      console.warn(`[fallback activo] ${pokemon.name} (${pokemon.model.path})`)
+      console.warn(`[modelo roto] ${pokemon.name} (${pokemon.model.path})`)
     }
-  }, [pokemon])
+    onBroken(pokemon.id)
+  }, [pokemon, onBroken])
 
   const handlePointerDown = useCallback(
     (e: { stopPropagation: () => void }) => {
@@ -100,16 +85,7 @@ export function PokemonModel({ pokemon, selected, reducedMotion, onSelect, onReg
         />
       )}
 
-      <ErrorBoundary
-        label={pokemon.name}
-        fallback={
-          <>
-            <DevFallbackMarker />
-            <ProceduralPokemonFallback pokemon={pokemon} />
-          </>
-        }
-        onError={handleError}
-      >
+      <ErrorBoundary label={pokemon.name} fallback={null} onError={handleError}>
         <Suspense fallback={null}>
           <NormalizedPokemonModel pokemon={pokemon} config={config} selected={selected} />
         </Suspense>

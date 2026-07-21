@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Info, Volume2, VolumeX, Download, ChevronDown, ChevronUp } from 'lucide-react'
-import { AVAILABLE_COUNT, ROSTER } from '../../data/pokemon'
+import type { LiveRosterEntry } from '../../types/pokemon'
 
 export type HudProps = {
   onOpenCredits: () => void
@@ -10,6 +10,8 @@ export type HudProps = {
   onInstall: () => void
   selectedId: string | null
   onSelect: (id: string) => void
+  roster: LiveRosterEntry[]
+  availableCount: number
 }
 
 export function FloatingHud({
@@ -20,6 +22,8 @@ export function FloatingHud({
   onInstall,
   selectedId,
   onSelect,
+  roster,
+  availableCount,
 }: HudProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -52,7 +56,7 @@ export function FloatingHud({
 
       <div className="hud-actions" ref={menuRef}>
         <span className="hud-counter" aria-label="Pokémon disponibles">
-          {AVAILABLE_COUNT} / {ROSTER.length}
+          {availableCount} / {roster.length}
         </span>
 
         <button
@@ -96,7 +100,7 @@ export function FloatingHud({
         )}
 
         <nav className={`roster-menu ${menuOpen ? 'open' : ''}`} aria-label="Seleccionar criatura">
-          {ROSTER.map((r) => (
+          {roster.map((r) => (
             <button
               key={r.name}
               className={`roster-item ${selectedId === r.name.toLowerCase() ? 'active' : ''}`}

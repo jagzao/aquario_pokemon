@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { registerSW } from 'virtual:pwa-register'
-import { POKEMON_LIST } from '../data/pokemon'
+import { POKEMON_LIST, ROSTER } from '../data/pokemon'
 import { useResponsiveQuality } from '../hooks/useResponsiveQuality'
 import { useWebGLSupport } from '../hooks/useWebGLSupport'
 import { useAmbientAudio } from '../hooks/useAmbientAudio'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
+import { usePokemonAvailability } from '../hooks/usePokemonAvailability'
 import { AquariumCanvas } from '../components/aquarium/AquariumCanvas'
 import { PokemonDetail } from '../components/pokemon/PokemonDetail'
 import { FloatingHud } from '../components/layout/FloatingHud'
@@ -22,6 +23,12 @@ export default function App() {
   const [creditsOpen, setCreditsOpen] = useState(false)
   const [interacted, setInteracted] = useState(false)
   const [needRefresh, setNeedRefresh] = useState<(() => void) | null>(null)
+  const { status: availability, markBroken } = usePokemonAvailability(POKEMON_LIST)
+  const liveRoster = useMemo(
+    () => ROSTER.map((r) => ({ name: r.name, available: availability[r.name.toLowerCase()] === 'ready' })),
+    [availability],
+  )
+  const availableCount = liveRoster.filter((r) => r.available).length
   const onSelect = useCallback((id: string) => {
     setSelectedId(id)
     setInteracted(true)
@@ -61,6 +68,8 @@ export default function App() {
         onInstall={install.install}
         selectedId={selectedId}
         onSelect={onSelect}
+        roster={liveRoster}
+        availableCount={availableCount}
       />
 
       <main className="canvas-wrap">
@@ -77,6 +86,8 @@ export default function App() {
             selectedId={selectedId}
             onSelect={onSelect}
             onDeselect={onDeselect}
+            availability={availability}
+            onModelBroken={markBroken}
           />
         </ErrorBoundary>
 
@@ -89,7 +100,7 @@ export default function App() {
         </MobileBottomSheet>
       )}
 
-      {creditsOpen && <CreditsDialog onClose={() => setCreditsOpen(false)} />}
+      {creditsOpen && <CreditsDialog onClose={() => setCreditsOpen(false)} roster={liveRoster} />}
 
       {needRefresh && (
         <div className="update-toast" role="alert">

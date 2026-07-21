@@ -4,6 +4,7 @@ import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { POKEMON_LIST } from '../../data/pokemon'
 import type { Quality } from '../../hooks/useResponsiveQuality'
+import type { PokemonAvailability } from '../../types/pokemon'
 import { AquariumScene } from './AquariumScene'
 import { LoadingExperience } from './LoadingExperience'
 
@@ -14,9 +15,11 @@ type Props = {
   selectedId: string | null
   onSelect: (id: string) => void
   onDeselect: () => void
+  availability: Record<string, PokemonAvailability>
+  onModelBroken: (id: string) => void
 }
 
-export function AquariumCanvas({ quality, selectedId, onSelect, onDeselect }: Props) {
+export function AquariumCanvas({ quality, selectedId, onSelect, onDeselect, availability, onModelBroken }: Props) {
   return (
     <Canvas
       frameloop="always"
@@ -37,6 +40,7 @@ export function AquariumCanvas({ quality, selectedId, onSelect, onDeselect }: Pr
           __aquariumScene?: THREE.Scene
           __getPokemonWorldBox?: (id: string) => { min: number[]; max: number[] } | null
           __getBoneRotation?: (id: string, boneName: string) => number | null
+          __getPokemonScreenPosition?: (id: string) => { x: number; y: number } | null
         }
         w.__aquariumScene = state.scene
         w.__getPokemonWorldBox = (id) => {
@@ -44,6 +48,15 @@ export function AquariumCanvas({ quality, selectedId, onSelect, onDeselect }: Pr
           if (!obj) return null
           const box = new THREE.Box3().setFromObject(obj)
           return { min: box.min.toArray(), max: box.max.toArray() }
+        }
+        w.__getPokemonScreenPosition = (id) => {
+          const obj = state.scene.getObjectByName(id)
+          if (!obj) return null
+          const box = new THREE.Box3().setFromObject(obj)
+          const center = box.getCenter(new THREE.Vector3())
+          center.project(state.camera)
+          const { width, height } = state.size
+          return { x: ((center.x + 1) / 2) * width, y: ((1 - center.y) / 2) * height }
         }
         w.__getBoneRotation = (id, boneName) => {
           const obj = state.scene.getObjectByName(id)
@@ -62,7 +75,13 @@ export function AquariumCanvas({ quality, selectedId, onSelect, onDeselect }: Pr
       }}
     >
       <Suspense fallback={<LoadingExperience />}>
-        <AquariumScene quality={quality} selectedId={selectedId} onSelect={onSelect} />
+        <AquariumScene
+          quality={quality}
+          selectedId={selectedId}
+          onSelect={onSelect}
+          availability={availability}
+          onModelBroken={onModelBroken}
+        />
       </Suspense>
     </Canvas>
   )

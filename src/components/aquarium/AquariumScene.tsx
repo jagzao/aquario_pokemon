@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { OrbitControls } from '@react-three/drei'
 import { POKEMON_LIST } from '../../data/pokemon'
 import type { Quality } from '../../hooks/useResponsiveQuality'
+import type { PokemonAvailability } from '../../types/pokemon'
 import { PokemonModel } from '../pokemon/PokemonModel'
 import { SandFloor } from './SandFloor'
 import { RockClusters } from './RockClusters'
@@ -20,9 +21,11 @@ type Props = {
   quality: Quality
   selectedId: string | null
   onSelect: (id: string) => void
+  availability: Record<string, PokemonAvailability>
+  onModelBroken: (id: string) => void
 }
 
-export function AquariumScene({ quality, selectedId, onSelect }: Props) {
+export function AquariumScene({ quality, selectedId, onSelect, availability, onModelBroken }: Props) {
   const pokemonRefs = useRef<Map<string, React.RefObject<THREE.Group | null>>>(new Map())
 
   const handleRegister = (id: string, ref: React.RefObject<THREE.Group | null>) => {
@@ -52,7 +55,7 @@ export function AquariumScene({ quality, selectedId, onSelect }: Props) {
       <BubbleParticles count={quality.bubbleCount} reducedMotion={quality.reducedMotion} />
       <AquariumBounds />
 
-      {POKEMON_LIST.map((p) => (
+      {POKEMON_LIST.filter((p) => availability[p.id] === 'ready').map((p) => (
         <PokemonModel
           key={p.id}
           pokemon={p}
@@ -60,6 +63,7 @@ export function AquariumScene({ quality, selectedId, onSelect }: Props) {
           reducedMotion={quality.reducedMotion}
           onSelect={onSelect}
           onRegister={handleRegister}
+          onBroken={onModelBroken}
         />
       ))}
 

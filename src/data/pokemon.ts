@@ -17,7 +17,7 @@ export const POKEMON_LIST: PokemonData[] = [
     stats: { hp: 44, attack: 48, defense: 65, specialAttack: 50, specialDefense: 64, speed: 43 },
     model: {
       path: '/models/pokemon/squirtle.glb',
-      targetSize: 0.02165,
+      targetSize: 0.35,
       sizeAxis: 'max',
       rotationOffset: [0, Math.PI / 2, 0],
       centerOffset: [0, -0.35, 0],
@@ -50,7 +50,7 @@ export const POKEMON_LIST: PokemonData[] = [
     stats: { hp: 50, attack: 52, defense: 48, specialAttack: 65, specialDefense: 50, speed: 55 },
     model: {
       path: '/models/pokemon/psyduck.glb',
-      targetSize: 0.02035,
+      targetSize: 0.35,
       sizeAxis: 'max',
       rotationOffset: [0, -Math.PI / 2, 0],
       centerOffset: [0, -0.45, 0],
@@ -359,21 +359,19 @@ export const POKEMON_LIST: PokemonData[] = [
 ]
 
 export const ROSTER: RosterEntry[] = [
-  { name: 'Gyarados', available: true },
-  { name: 'Squirtle', available: true },
-  { name: 'Lapras', available: true },
-  { name: 'Greninja', available: true },
-  { name: 'Magikarp', available: true },
-  { name: 'Blastoise', available: true },
-  { name: 'Vaporeon', available: true },
-  { name: 'Toxapex', available: true },
-  { name: 'Oshawott', available: true },
-  { name: 'Psyduck', available: true },
-  { name: 'Froakie', available: true },
-  { name: 'Goldeen', available: true },
-  { name: 'Tentacool', available: true },
-  { name: 'Tentacruel', available: true },
-  { name: 'Manaphy', available: true },
+  { name: 'Gyarados' },
+  { name: 'Squirtle' },
+  { name: 'Lapras' },
+  { name: 'Greninja' },
+  { name: 'Magikarp' },
+  { name: 'Blastoise' },
+  { name: 'Vaporeon' },
+  { name: 'Toxapex' },
+  { name: 'Oshawott' },
+  { name: 'Psyduck' },
+  { name: 'Froakie' },
+  { name: 'Goldeen' },
+  { name: 'Tentacool' },
+  { name: 'Tentacruel' },
+  { name: 'Manaphy' },
 ]
-
-export const AVAILABLE_COUNT = ROSTER.filter((r) => r.available).length

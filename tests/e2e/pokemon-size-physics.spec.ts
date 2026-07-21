@@ -3,10 +3,9 @@ import { test, expect } from '@playwright/test'
 const AQUARIUM_BOUNDS = { x: 7, y: 3.2, z: 4.5 }
 const FLOOR_Y = -2.6
 
-const IDS = [
-  'squirtle', 'psyduck', 'gyarados', 'lapras', 'greninja', 'magikarp', 'blastoise',
-  'vaporeon', 'toxapex', 'oshawott', 'froakie', 'goldeen', 'tentacool', 'tentacruel', 'manaphy',
-]
+// Solo los Pokémon con GLB real se montan en la escena (pokemon-honest-availability):
+// los que caen a fallback ya no se renderizan, así que no tiene sentido medirlos.
+const IDS = ['squirtle', 'psyduck', 'gyarados', 'lapras']
 
 declare global {
   interface Window {
@@ -14,7 +13,7 @@ declare global {
   }
 }
 
-test('los 15 Pokémon permanecen dentro de la pecera durante ~15s de nado', async ({ page }) => {
+test('los Pokémon con modelo real permanecen dentro de la pecera durante ~15s de nado', async ({ page }) => {
   await page.goto('/')
   await page.waitForTimeout(3000)
 

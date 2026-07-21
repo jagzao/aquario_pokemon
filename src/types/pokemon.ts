@@ -57,7 +57,16 @@ export type BoneSwayBone = {
   phaseOffset: number
 }
 
+/** Orden de exhibición curado; la disponibilidad real se calcula en runtime, nunca aquí. */
 export type RosterEntry = {
+  name: string
+}
+
+/** Estado real de carga de un modelo, derivado en runtime — nunca hardcodeado. */
+export type PokemonAvailability = 'ready' | 'placeholder' | 'missing' | 'broken'
+
+/** Entrada de roster con disponibilidad ya resuelta, lista para mostrar en UI. */
+export type LiveRosterEntry = {
   name: string
   available: boolean
 }
