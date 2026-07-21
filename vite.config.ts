@@ -9,6 +9,8 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['robots.txt', 'icons/*.png', 'licenses/models.json'],
       manifest: {
+        id: '/',
+        lang: 'es-MX',
         name: 'Acuario Virtual',
         short_name: 'Acuario',
         description: 'Explora criaturas acuáticas en 3D. Proyecto escolar no oficial.',
@@ -17,6 +19,8 @@ export default defineConfig({
         display: 'standalone',
         orientation: 'any',
         start_url: '/',
+        scope: '/',
+        categories: ['education', 'entertainment'],
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
