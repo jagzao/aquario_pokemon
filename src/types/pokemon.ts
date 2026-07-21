@@ -40,6 +40,21 @@ export type PokemonData = {
     /** [minX, maxX, minY, maxY, minZ, maxZ] región propia dentro del acuario */
     bounds?: [number, number, number, number, number, number]
   }
+  /**
+   * Vaivén procedural de huesos (ej. cola) para GLB rigged sin clips de animación.
+   * Ausente para especies sin esqueleto o sin config declarada — degrada en silencio.
+   */
+  boneSway?: BoneSwayBone[]
+}
+
+export type BoneSwayBone = {
+  /** Nombre del hueso tal como aparece en el GLB (skeleton.bones[i].name). */
+  boneName: string
+  axis: 'x' | 'y' | 'z'
+  /** Amplitud máxima en radianes respecto a la rotación de reposo. */
+  amplitude: number
+  /** Fase (radianes) sumada a `time * frecuencia`, progresiva por segmento. */
+  phaseOffset: number
 }
 
 export type RosterEntry = {

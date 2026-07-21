@@ -1,9 +1,10 @@
-import { Suspense, useCallback, useEffect, useRef, useMemo, useState } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useMemo, useState } from 'react'
 import { Billboard, useGLTF, useAnimations } from '@react-three/drei'
 import * as THREE from 'three'
 import { SkeletonUtils } from 'three-stdlib'
 import type { PokemonData } from '../../types/pokemon'
 import { useRandomSwimming } from '../../hooks/useRandomSwimming'
+import { useBoneSway } from '../../hooks/useBoneSway'
 import { ErrorBoundary } from '../common/ErrorBoundary'
 import { ProceduralPokemonFallback } from './ProceduralPokemonFallback'
 import { normalizeGltfModel } from '../../utils/normalizeGltfModel'
@@ -110,7 +111,7 @@ export function PokemonModel({ pokemon, selected, reducedMotion, onSelect, onReg
         onError={handleError}
       >
         <Suspense fallback={null}>
-          <NormalizedPokemonModel pokemon={pokemon} config={config} />
+          <NormalizedPokemonModel pokemon={pokemon} config={config} selected={selected} />
         </Suspense>
       </ErrorBoundary>
     </group>
@@ -120,13 +121,18 @@ export function PokemonModel({ pokemon, selected, reducedMotion, onSelect, onReg
 function NormalizedPokemonModel({
   pokemon,
   config,
+  selected,
 }: {
   pokemon: PokemonData
   config: PokemonData['model']
+  selected: boolean
 }) {
   const { scene, animations } = useGLTF(pokemon.model.path)
   const groupRef = useRef<THREE.Group>(null)
+  const skinnedMeshRef = useRef<THREE.SkinnedMesh | null>(null)
   const { actions, names } = useAnimations(animations, groupRef)
+
+  useBoneSway(skinnedMeshRef, pokemon.boneSway, pokemon.movement.speed, selected)
 
   useEffect(() => {
     if (names.length > 0) {
@@ -161,6 +167,14 @@ function NormalizedPokemonModel({
     })
     return c
   }, [scene, config])
+
+  useLayoutEffect(() => {
+    let found: THREE.SkinnedMesh | null = null
+    cloned.traverse((child) => {
+      if (!found && (child as THREE.SkinnedMesh).isSkinnedMesh) found = child as THREE.SkinnedMesh
+    })
+    skinnedMeshRef.current = found
+  }, [cloned])
 
   return (
     <group ref={groupRef}>

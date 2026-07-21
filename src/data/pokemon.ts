@@ -33,6 +33,11 @@ export const POKEMON_LIST: PokemonData[] = [
       bobAmplitude: 0.06,
       bobFrequency: 2.2,
     },
+    boneSway: [
+      { boneName: 'Tail1_040', axis: 'y', amplitude: 0.1, phaseOffset: 0 },
+      { boneName: 'Tail2_041', axis: 'y', amplitude: 0.16, phaseOffset: 0.6 },
+      { boneName: 'Tail3_042', axis: 'y', amplitude: 0.21, phaseOffset: 1.2 },
+    ],
   },
   {
     id: 'psyduck',
@@ -61,6 +66,10 @@ export const POKEMON_LIST: PokemonData[] = [
       bobAmplitude: 0.18,
       bobFrequency: 1.6,
     },
+    boneSway: [
+      { boneName: '024_Tail1_023', axis: 'y', amplitude: 0.12, phaseOffset: 0 },
+      { boneName: '025_Tail2_024', axis: 'y', amplitude: 0.21, phaseOffset: 0.7 },
+    ],
   },
   {
     id: 'gyarados',

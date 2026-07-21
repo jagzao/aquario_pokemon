@@ -36,6 +36,7 @@ export function AquariumCanvas({ quality, selectedId, onSelect, onDeselect }: Pr
         const w = window as unknown as {
           __aquariumScene?: THREE.Scene
           __getPokemonWorldBox?: (id: string) => { min: number[]; max: number[] } | null
+          __getBoneRotation?: (id: string, boneName: string) => number | null
         }
         w.__aquariumScene = state.scene
         w.__getPokemonWorldBox = (id) => {
@@ -43,6 +44,20 @@ export function AquariumCanvas({ quality, selectedId, onSelect, onDeselect }: Pr
           if (!obj) return null
           const box = new THREE.Box3().setFromObject(obj)
           return { min: box.min.toArray(), max: box.max.toArray() }
+        }
+        w.__getBoneRotation = (id, boneName) => {
+          const obj = state.scene.getObjectByName(id)
+          if (!obj) return null
+          let found: THREE.Bone | null = null
+          obj.traverse((child) => {
+            if (found) return
+            const skinned = child as THREE.SkinnedMesh
+            if (skinned.isSkinnedMesh) {
+              const bone = skinned.skeleton.bones.find((b) => b.name === boneName)
+              if (bone) found = bone
+            }
+          })
+          return found ? (found as THREE.Bone).rotation.y : null
         }
       }}
     >
