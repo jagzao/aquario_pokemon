@@ -17,7 +17,7 @@ export const POKEMON_LIST: PokemonData[] = [
     stats: { hp: 44, attack: 48, defense: 65, specialAttack: 50, specialDefense: 64, speed: 43 },
     model: {
       path: '/models/pokemon/squirtle.glb',
-      targetSize: 0.65,
+      targetSize: 0.02165,
       sizeAxis: 'max',
       rotationOffset: [0, Math.PI / 2, 0],
       centerOffset: [0, -0.35, 0],
