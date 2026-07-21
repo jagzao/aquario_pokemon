@@ -1,5 +1,5 @@
 import { Suspense, useCallback, useEffect, useRef, useMemo, useState } from 'react'
-import { useGLTF, useAnimations } from '@react-three/drei'
+import { Billboard, useGLTF, useAnimations } from '@react-three/drei'
 import * as THREE from 'three'
 import { SkeletonUtils } from 'three-stdlib'
 import type { PokemonData } from '../../types/pokemon'
@@ -17,23 +17,20 @@ type Props = {
   onRegister: (id: string, ref: React.RefObject<THREE.Group | null>) => void
 }
 
-function DevFallbackMarker({ name }: { name: string }) {
+function DevFallbackMarker() {
   if (!import.meta.env.DEV) return null
+  // Billboard cancela la orientación del grupo padre (que rota para encarar el
+  // rumbo de nado); sin esto, este plano barre un arco enorme por cada giro,
+  // atravesando paredes/piso visualmente. El offset se mantiene chico para
+  // acotar el radio de barrido que sí hereda de la posición del padre.
   return (
-    <group position={[0, 1.3, 0]}>
+    <Billboard position={[0, 0.45, 0]}>
       <mesh>
-        <planeGeometry args={[2.2, 0.35]} />
+        <planeGeometry args={[0.6, 0.12]} />
         <meshBasicMaterial color="#d43f3f" transparent opacity={0.9} depthTest={false} />
       </mesh>
-      <TextSprite name={name} />
-    </group>
+    </Billboard>
   )
-}
-
-function TextSprite({ name }: { name: string }) {
-  // ponytail: text sprite placeholder; replace with canvas texture when labels needed in dev.
-  void name
-  return null
 }
 
 export function PokemonModel({ pokemon, selected, reducedMotion, onSelect, onRegister }: Props) {
@@ -106,7 +103,7 @@ export function PokemonModel({ pokemon, selected, reducedMotion, onSelect, onReg
         label={pokemon.name}
         fallback={
           <>
-            <DevFallbackMarker name={`Fallback: ${pokemon.name}`} />
+            <DevFallbackMarker />
             <ProceduralPokemonFallback pokemon={pokemon} />
           </>
         }

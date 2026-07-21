@@ -66,6 +66,7 @@ export function AquariumScene({ quality, selectedId, onSelect }: Props) {
       <CameraRig selectedId={selectedId} reducedMotion={quality.reducedMotion} pokemonRefs={pokemonRefs} />
 
       <OrbitControls
+        makeDefault
         enablePan={false}
         minDistance={7}
         maxDistance={17}
