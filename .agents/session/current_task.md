@@ -1,55 +1,54 @@
-# Spec: pokemon-tail-sway
+# Spec: pokemon-honest-availability
 
 ## 1. Descripción general
 
-Squirtle y Psyduck cargan un GLB con esqueleto completo (47 y 61 huesos respectivamente) pero sin ningún clip de animación grabado — hoy nadan como un cuerpo rígido que solo se traslada por la curva de nado (`useRandomSwimming`), sin ningún movimiento interno. Esta spec agrega un vaivén procedural de cola (por fórmula, vía `useFrame`, sin clips importados) para que se lean como criaturas vivas nadando, no como un modelo estático deslizándose.
+Fase 1 de un rediseño más grande pedido por el usuario (túnel, IA por especie, gestor de población, PWA, arte — todo eso queda para specs posteriores). Esta fase resuelve tres problemas concretos y urgentes detectados en la app actual:
 
-La solución se construye como un hook genérico y reutilizable (no hardcodeado a estas 2 especies), para que cualquier GLB rigged que se agregue en el futuro pueda sumarse solo declarando su configuración de huesos.
+1. El contador principal siempre muestra "15/15" aunque solo 4 de los 15 Pokémon tienen un modelo 3D real cargado (Squirtle, Psyduck, Gyarados, Lapras); los otros 11 usan un fallback procedural genérico (cápsula azul) que hoy se cuenta como si fuera un Pokémon terminado.
+2. Squirtle y Psyduck tienen un `targetSize` tan chico (~0.02, ~100x más pequeño que Gyarados) que a la distancia de cámara por defecto miden ~2-3px en pantalla — imposible clickearlos con precisión.
+3. Falta verificar formalmente que el marcador de debug (`DevFallbackMarker`, barras rojas) esté ausente en producción real (`npm run preview`), no solo en desarrollo.
 
 ## 2. Actores
 
-- **Visitante de la pecera**: ve a Squirtle y Psyduck con la cola moviéndose mientras nadan, en vez de un cuerpo rígido trasladándose.
-- **`useBoneSway` (hook nuevo, `src/hooks/`)**: dado un `THREE.Group` con un `SkinnedMesh` interno y una config de huesos, aplica una rotación sinusoidal por hueso cada frame.
-- **`PokemonModel` / `NormalizedPokemonModel`**: pasa la config de huesos de cada especie (si tiene) al nuevo hook.
-- **`pokemon.ts`**: cada `PokemonData` gana un campo opcional `boneSway` con la config de huesos a animar (ausente para especies sin esqueleto, como Gyarados, o sin config declarada aún).
+- **Visitante de la pecera**: ve un contador honesto y puede clickear cualquier criatura con modelo real.
+- **`PokemonAvailability`** (tipo nuevo): `'ready' | 'placeholder' | 'missing' | 'broken'`, derivado por especie según si su GLB cargó sin caer al `ErrorBoundary`.
+- **Contador principal** (header, hoy fijo en "15/15").
+- **Roster / menú "Criaturas"**: sigue listando los 15 nombres, pero distingue disponibles de "Próximamente".
 
 ## 3. Flujos principales
 
-1. Al montar `NormalizedPokemonModel` para una especie con `boneSway` configurado, el hook busca los huesos declarados por nombre dentro del `SkinnedMesh.skeleton` **una sola vez** (no cada frame) y cachea las referencias.
-2. Si algún hueso declarado no se encuentra (nombre no coincide con el GLB real), ese hueso específico se omite silenciosamente — el resto de la animación sigue funcionando, no se lanza excepción ni se rompe el render.
-3. Cada frame, por cada hueso encontrado, se aplica una rotación `Math.sin(time * frecuencia + fase_por_segmento) * amplitud` sobre el eje configurado, encadenando una fase creciente por segmento (índice 0, 1, 2...) para que la cola ondule como un látigo suave en vez de moverse toda junta.
-4. `frecuencia` se deriva de `pokemon.movement.speed` (nada más rápido → cola oscila más rápido) y del mismo `speedFactor` (0.35x cuando `selected`) que ya usa `useRandomSwimming` — se pasa como parámetro al hook, no se recalcula por separado.
-5. El `rotation.z` de bamboleo de cuerpo completo que ya aplica `useRandomSwimming` al `group` exterior no cambia — el vaivén de cola es una rotación adicional aplicada a los huesos internos del esqueleto, en un espacio de transformación distinto (local al hueso, no al group exterior).
+1. Al cargar cada Pokémon, se clasifica: si el GLB real carga sin disparar `ErrorBoundary` → `ready`; si cae al fallback procedural → `placeholder`.
+2. El contador principal muestra `N/15 disponibles`, donde N = cantidad en estado `ready` (hoy: 4).
+3. El roster lista los 15 nombres; los no-`ready` se marcan "Próximamente" y **no** renderizan ningún modelo 3D en la pecera (ni el real fallido ni la cápsula fallback) — solo quedan como entrada de roster.
+4. Squirtle y Psyduck reciben un `targetSize` mínimo que garantiza un footprint clickeable (~≥20px) a la distancia de cámara idle por defecto, en desktop y mobile.
+5. Se agrega un test e2e contra `npm run preview` (build de producción real) que confirma que `DevFallbackMarker` no está presente en el DOM/escena.
 
 ## 4. Reglas de negocio
 
-- **R1 — Alcance de huesos**: en esta primera versión solo se anima la cadena de huesos de **cola** (`Tail1→Tail2→Tail3` en Squirtle, `Tail1→Tail2` en Psyduck). Brazos, piernas, cabeza y mandíbula quedan estáticos.
-- **R2 — Procedural, no clips**: la animación es 100% fórmula (seno) vía `useFrame`, coherente con que ningún GLB (actual o en `modelos3d/`) trae `animations` grabadas.
-- **R3 — Acoplado a la velocidad de nado**: la frecuencia de oscilación de cola es proporcional a `pokemon.movement.speed * speedFactor` (mismo `speedFactor` que ya reduce la velocidad corporal cuando el Pokémon está `selected`), para que la cola no seleccionada al 0.35x visualmente "coincida" con el cuerpo casi detenido.
-- **R4 — Amplitud acotada**: cada segmento de cola rota como máximo ±12° (0.21 rad) respecto a su pose de reposo — suficiente para leerse como aleteo natural sin verse como un látigo exagerado.
-- **R5 — Fase progresiva por segmento**: el segmento más cercano al cuerpo se mueve con una fase distinta (retrasada) respecto al segmento de la punta, para simular la propagación de una onda a lo largo de la cola (no todos los segmentos rotan en fase exacta).
-- **R6 — Reutilizable por config, no hardcodeado**: `useBoneSway` recibe una lista de `{ boneName, axis, amplitude, phaseOffset }` desde `pokemon.ts` (campo `boneSway`), no tiene ningún `if (pokemon.id === 'squirtle')` embebido en el hook.
-- **R7 — Degradación silenciosa**: si `pokemon.boneSway` no está definido (caso por defecto, incl. Gyarados y todos los fallback procedurales), el hook no se invoca — cero costo. Si está definido pero el `SkinnedMesh` no expone esos huesos (nombre no coincide), se omiten sin romper el render de los demás huesos ni de la app.
-- **R8 — No reemplaza el bamboleo existente**: el `rotation.z` de cuerpo completo en `useRandomSwimming` sigue aplicándose exactamente igual; el vaivén de cola es aditivo, en un objeto distinto (hueso, no group exterior).
+- **R1 — Definición de "ready"**: el GLB cargó sin disparar `ErrorBoundary`. No se audita contenido semántico (textura correcta, escala fina, orientación) — eso se resuelve modelo por modelo en trabajo futuro, no en esta fase.
+- **R2 — El contador cuenta solo `ready`**: `placeholder` nunca incrementa el contador, aunque técnicamente "algo" se renderice hoy.
+- **R3 — `ready` no depende de animación**: Gyarados y Lapras (sin esqueleto, sin `boneSway`) cuentan como `ready` igual que Squirtle/Psyduck (con esqueleto).
+- **R4 — No-`ready` invisibles en la pecera**: los Pokémon en estado `placeholder`/`missing`/`broken` no se renderizan (ni modelo real ni cápsula procedural) dentro del `<Canvas>`; solo aparecen en el roster/menú marcados "Próximamente".
+- **R5 — Debug solo fuera de producción**: `DevFallbackMarker` debe estar ausente en `npm run preview`; seguir visible en `npm run dev` es correcto y esperado (ya gateado por `import.meta.env.DEV`, esta fase solo agrega el test que lo confirma, no cambia el gating existente salvo que el test lo desmienta).
+- **R6 — Tamaño mínimo clickeable**: el `targetSize` de cualquier Pokémon rigged pequeño (hoy Squirtle/Psyduck) se sube al mínimo necesario para superar el umbral de footprint clickeable — no se restaura a un valor histórico "bonito", se calcula/ajusta según el criterio de aceptación 3.
 
 ## 5. Criterios de aceptación
 
-1. Con Squirtle o Psyduck nadando (no seleccionados), los huesos `Tail1/Tail2(/Tail3)` cambian de rotación a lo largo del tiempo (verificable leyendo `bone.rotation[axis]` en frames sucesivos vía un hook de test expuesto en `window`, similar a `__getPokemonWorldBox`).
-2. La rotación de cada hueso de cola nunca excede ±0.21 rad (±12°) respecto a su rotación de reposo original.
-3. Gyarados y los 12 Pokémon con fallback procedural (sin `SkinnedMesh`) no lanzan ningún error de consola por la ausencia de `boneSway` o de esqueleto.
-4. Si se declara un `boneSway` con un nombre de hueso que no existe en el GLB (caso simulado en test), la app no crashea y el resto de los huesos declarados sigue animando con normalidad.
-5. Cuando `selected=true` (Pokémon enfocado por cámara), la frecuencia de oscilación de cola es visiblemente menor que cuando no está seleccionado (proporcional al mismo `speedFactor` 0.35x).
-6. `npm run typecheck`, `npm run lint`, `npm run build` y `npm run test:e2e` (suite completa, incl. `pokemon-size-physics.spec.ts`) pasan sin regresiones.
+1. Test e2e: el contador coincide exactamente con el número de Pokémon en estado `ready` (hoy: 4 — Squirtle, Psyduck, Gyarados, Lapras).
+2. Test e2e: los 11 Pokémon no-`ready` aparecen en el roster/menú marcados "Próximamente" y no tienen ningún objeto 3D presente en la escena (`scene.getObjectByName(id)` debe devolver `null` o un grupo sin geometría renderizable).
+3. Test e2e: un click real de Playwright (coordenadas de pantalla calculadas desde `__getPokemonWorldBox`, no vía menú) sobre Squirtle y sobre Psyduck dispara la selección correctamente, en el proyecto `desktop` y en el proyecto `mobile`.
+4. Test e2e contra `npm run preview`: cero elementos de debug (`DevFallbackMarker` o cualquier plano rojo semitransparente) presentes en la escena tras 5s de espera.
+5. `npm run typecheck && npm run lint && npm run build && npm run test:e2e` pasan sin regresiones sobre la suite existente (incl. `pokemon-size-physics.spec.ts`, `pokemon-tail-sway.spec.ts`, `pokemon-swim-jitter.spec.ts`).
 
 ## 6. Casos borde
 
-- Pokémon con `boneSway` configurado pero cuyo `SkinnedMesh` tarda en cargar (Suspense) — el hook debe esperar a que el mesh esté montado antes de intentar buscar huesos (no debe ejecutarse contra `null`).
-- Cambio de especie en caliente (HMR en dev) — el cacheo de referencias de huesos debe invalidarse si el `SkinnedMesh` cambia (nueva carga de GLB), no debe quedar apuntando a huesos de un mesh anterior ya desmontado.
-- `movement.speed` muy bajo (Pokémon casi detenido esperando su próximo tramo de curva) — la cola no debe quedar completamente congelada; se define un piso mínimo de frecuencia para que siga habiendo un ligero movimiento incluso en pausa.
-- Especies futuras con esqueleto pero SIN cadena de huesos "Tail" (ej. si se agrega un Magikarp real sin cola articulada) — simplemente no declaran `boneSway`, sin necesidad de cambios en el hook.
+- Si en algún momento futuro 0 modelos son `ready` (todos fallan), el contador muestra "0/15 disponibles" sin crashear ni dividir por cero.
+- Si se agrega/arregla un modelo (ej. Magikarp una vez resuelto su bind pose, ver `.agents/memory/bugs/magikarp-skin-bind-broken.md`), se reclasifica a `ready` automáticamente la próxima vez que cargue, sin tocar el código del contador ni del roster.
+- El umbral de footprint clickeable se valida en viewport mobile también (FOV/tamaño de pantalla distintos al desktop) — el `targetSize` mínimo debe cubrir ambos casos con el mismo valor de dato (no hay dos `targetSize` por breakpoint).
+- Un Pokémon que empieza `ready` pero cuyo GLB se corrompe en un deploy posterior (ej. archivo vacío) debe caer a `broken`/`placeholder` y dejar de contar, sin requerir cambio de código — la clasificación es dinámica en cada carga, no un flag estático hardcodeado.
 
 ## 7. Impacto 3D/rendimiento
 
-- Costo por frame: un `Math.sin` + `bone.rotation.set/setFromAxisAngle` por hueso configurado (máx. 3 huesos por especie, solo 2 especies hoy) — despreciable, muy por debajo del costo ya existente de `useRandomSwimming` por los 15 Pokémon.
-- Sin geometría, materiales ni draw calls nuevos — reutiliza el `SkinnedMesh` que el GLB ya trae.
-- Sin impacto en mobile: no depende de `quality.dpr` ni de sombras/postprocesado; es puramente CPU-side (rotación de huesos), ya cubierto por el presupuesto de `useFrame` existente.
+- Ocultar los 11 Pokémon no-`ready` (R4) **reduce** el costo de escena actual (menos `ProceduralPokemonFallback` renderizados simultáneamente) — no hay presupuesto nuevo que cubrir, es una simplificación.
+- Subir el `targetSize` de Squirtle/Psyduck no agrega geometría ni draw calls nuevos, solo cambia el factor de escala ya existente en `normalizeGltfModel` — impacto de rendimiento nulo.
+- El test de debug-en-producción corre contra `npm run preview` (ya parte del flujo de CI/validación existente vía Playwright), sin infraestructura nueva.

@@ -1,13 +1,13 @@
 {
-  "currentFeature": "pokemon-tail-sway",
-  "currentStage": "quality-runner",
-  "lastAgent": "/auto-implement",
-  "lastUpdated": "2026-07-20T00:00:00.000Z",
+  "currentFeature": "pokemon-honest-availability",
+  "currentStage": "spec",
+  "lastAgent": "/spec",
+  "lastUpdated": "2026-07-21T18:30:56.879Z",
   "blockers": [],
   "humanApprovalRequired": false,
   "stages": {
-    "spec": { "status": "done", "completedAt": "2026-07-20T00:00:00.000Z" },
-    "auto-implement": { "status": "done", "completedAt": "2026-07-20T00:00:00.000Z" },
+    "spec": { "status": "done", "completedAt": "2026-07-21T18:30:56.879Z" },
+    "auto-implement": { "status": "pending", "completedAt": null },
     "quality-runner": { "status": "pending", "completedAt": null }
   }
 }
