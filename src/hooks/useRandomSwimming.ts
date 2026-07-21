@@ -57,13 +57,18 @@ function buildLoopCurve(pokemon: PokemonData): { curve: THREE.CatmullRomCurve3; 
   const phase = (seed % 7) * 0.6
 
   const points: THREE.Vector3[] = []
-  const segments = 6
-  for (let i = 0; i <= segments; i++) {
+  const segments = 10
+  // i < segments (no <=): con closed:true, CatmullRomCurve3 ya conecta el último
+  // punto de vuelta al primero. Incluir un punto extra en angle=2π (idéntico al de
+  // angle=0) crea un segmento de longitud cero en el cierre — un caso degenerado
+  // clásico de Catmull-Rom que dispara una tangente inestable justo en la costura,
+  // percibido como un salto/temblor una vez por vuelta.
+  for (let i = 0; i < segments; i++) {
     const angle = spin * ((i / segments) * Math.PI * 2) + phase
     points.push(
       new THREE.Vector3(
         THREE.MathUtils.clamp(center.x + Math.cos(angle) * radiusX, minX, maxX),
-        THREE.MathUtils.clamp(center.y + Math.sin(angle * 2 + phase) * radiusX * 0.18, minY, maxY),
+        THREE.MathUtils.clamp(center.y + Math.sin(angle + phase) * radiusX * 0.18, minY, maxY),
         THREE.MathUtils.clamp(center.z + Math.sin(angle) * radiusZ, minZ, maxZ),
       ),
     )
@@ -123,7 +128,6 @@ export function useRandomSwimming(
     s.curveTime += delta * speedFactor
     const t = (s.curveTime % s.curveDuration) / s.curveDuration
     const pos = s.curve.getPointAt(t)
-    const tangent = s.curve.getTangentAt(t).normalize()
     const b = s.bounds!
 
     group.position.set(
@@ -131,12 +135,13 @@ export function useRandomSwimming(
       THREE.MathUtils.clamp(pos.y, b.minY, b.maxY),
       THREE.MathUtils.clamp(pos.z, b.minZ, b.maxZ),
     )
+
+    const tangent = s.curve.getTangentAt(t).normalize()
     group.quaternion.slerp(movementRotation(tangent, pokemon.model.forwardAxis), Math.min(1, m.turnSpeed * 0.5 * delta))
     group.position.y = THREE.MathUtils.clamp(
       group.position.y + Math.sin(s.time * m.bobFrequency) * m.bobAmplitude * bobFactor * delta * 2,
       b.minY,
       b.maxY,
     )
-    group.rotation.z = Math.sin(s.time * m.bobFrequency * 0.6) * 0.05 * bobFactor
   })
 }
