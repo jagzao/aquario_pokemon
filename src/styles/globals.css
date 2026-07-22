@@ -229,16 +229,15 @@ a {
   pointer-events: auto;
   display: flex;
   align-items: flex-end;
-  gap: 0.35rem;
-  overflow-x: auto;
-  overflow-y: visible;
+  gap: 0.3rem;
+  /* ponytail: overflow visible en desktop → avatares escapan hacia arriba al
+     hover (scale 2x). Mobile mantiene overflow-x: auto para scroll táctil
+     (sin hover, magnification no aplica). */
+  overflow: visible;
   scroll-behavior: smooth;
-  scroll-snap-type: x proximity;
-  /* ponytail: padding-top generoso para que el avatar escalado 2× no se
-     recorte (overflow-x:auto fuerza overflow-y computado a auto/scroll
-     aunque pongas visible — la única salida es dejar espacio real). */
-  padding: 3rem 0.7rem 0.45rem;
-  border-radius: 1.6rem;
+  padding: 0.4rem 0.6rem;
+  /* Altura = altura original del avatar (2.2rem) + paddings ajustados. */
+  border-radius: 1.4rem;
   background: rgba(8, 26, 44, 0.42);
   border: 1px solid rgba(125, 211, 252, 0.10);
   backdrop-filter: blur(18px) saturate(1.4);
@@ -254,14 +253,13 @@ a {
 
 .dock-item {
   flex: 0 0 auto;
-  scroll-snap-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.3rem;
-  /* Ancho fijo: el contenido (avatar) crece pero el slot del botón no, así el
-     layout no empuja a los vecinos (efecto Mac usa escala visual, no layout). */
-  width: 3rem;
+  gap: 0.25rem;
+  /* Ancho fijo para que caben 15 items sin scroll nativo en desktop
+     (15 × 2.4rem + gaps = ~38rem ≈ 610px < 680px max-width del dock). */
+  width: 2.4rem;
   padding: 0.1rem 0.05rem 0.1rem;
   border-radius: 1rem;
   color: rgba(240, 249, 255, 0.7);
@@ -280,26 +278,30 @@ a {
   position: relative;
   display: grid;
   place-items: center;
-  width: 2.6rem;
-  height: 2.6rem;
+  width: 2.2rem;
+  height: 2.2rem;
   border-radius: 50%;
   /* Origen abajo-centro: el avatar "crece hacia arriba" como dock macOS. */
   transform-origin: bottom center;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4), inset 0 0 0 2px rgba(255, 255, 255, 0.10);
-  /* ponytail: ease-out quart muy suave (rápido al inicio, deceleración muy larga).
-     0.7s de duración para que el agrandamiento se perciba fluido, no snap. */
-  transition: transform 0.7s cubic-bezier(0.25, 1, 0.5, 1),
-              box-shadow 0.7s cubic-bezier(0.25, 1, 0.5, 1);
+  /* ponytail: ZOOM OUT con ease-in (lento al inicio, rápido al final).
+     cubic-bezier(0.42, 0, 1, 1) = ease-in cuádrico, 0.7s de duración.
+     El :hover sobreescribe con ease-out para el zoom IN (entrada suave). */
+  transition: transform 0.7s cubic-bezier(0.42, 0, 1, 1),
+              box-shadow 0.7s cubic-bezier(0.42, 0, 1, 1);
   overflow: hidden;
   background-size: cover;
   background-position: center;
 }
 
-/* Magnification al hover: escala 2.0 (doble del tamaño base) + z-index alto. */
+/* Magnification al hover: escala 2.0 (doble del tamaño base) + z-index alto.
+   Curva ease-out cuádrico para el zoom IN (entrada suave). */
 .dock-item:hover:not(.disabled) .dock-avatar {
   transform: scale(2) translateY(-4px);
   z-index: 30;
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5), inset 0 0 0 2px rgba(255, 255, 255, 0.15);
+  transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1),
+              box-shadow 0.5s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 /* Selected: pequeña escala base + ring cian */
@@ -396,12 +398,16 @@ a {
   }
 
   .dock-scroller {
-    gap: 0.3rem;
-    padding: 0.4rem 0.55rem;
+    /* Mobile: scroll táctil nativo (sin hover, magnification no aplica). */
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    gap: 0.25rem;
+    padding: 0.35rem 0.5rem;
   }
 
   .dock-item {
-    width: 2.7rem;
+    width: 2.2rem;
+    scroll-snap-align: center;
   }
 }
 
