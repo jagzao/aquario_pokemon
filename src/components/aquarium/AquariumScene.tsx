@@ -7,6 +7,7 @@ import { PokemonModel } from '../pokemon/PokemonModel'
 import { SandFloor } from './SandFloor'
 import { RockClusters } from './RockClusters'
 import { SeaPlants } from './SeaPlants'
+import { CoralScatter } from './CoralScatter'
 import { UnderwaterLightRays } from './UnderwaterLightRays'
 import { SuspendedParticles } from './SuspendedParticles'
 import { BubbleParticles } from './BubbleParticles'
@@ -34,21 +35,40 @@ export function AquariumScene({ quality, selectedId, onSelect, availability, onM
 
   return (
     <>
-      <color attach="background" args={['#051830']} />
-      <fog attach="fog" args={['#0a2740', 9, 34]} />
+      <color attach="background" args={['#03152b']} />
+      {/* Fog más cercano + tono azul medio: genera gradiente de profundidad natural. */}
+      <fog attach="fog" args={['#0a3a66', 7, 30]} />
 
-      <ambientLight color="#3a5d7a" intensity={0.7} />
-      <hemisphereLight color="#8fd4f5" groundColor="#06182a" intensity={0.7} />
-      <directionalLight color="#dff6ff" intensity={1.3} position={[2, 10, 4]} />
-      <pointLight color="#4a9cc7" intensity={2.0} position={[-2.5, 1.5, 3]} distance={16} />
-      <pointLight color="#2b6a9c" intensity={1.2} position={[3, -0.5, -2]} distance={14} />
-      <spotLight color="#6ecbf5" intensity={1.0} position={[0, 6, 0]} angle={0.5} penumbra={0.6} distance={18} />
+      {/* Cielo submarino: hemi brillante + dir desde arriba con sombras suaves. */}
+      <hemisphereLight color="#bfe9ff" groundColor="#0a1f3a" intensity={1.1} />
+      <ambientLight color="#5d8fc4" intensity={0.25} />
+      <directionalLight
+        color="#eaf6ff"
+        intensity={2.0}
+        position={[1.5, 11, 3]}
+        castShadow
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
+        shadow-camera-near={1}
+        shadow-camera-far={30}
+        shadow-camera-left={-10}
+        shadow-camera-right={10}
+        shadow-camera-top={8}
+        shadow-camera-bottom={-8}
+        shadow-bias={-0.0008}
+        shadow-normalBias={0.04}
+      />
+      {/* Fill frío desde lateral izquierdo para leer siluetas. */}
+      <directionalLight color="#7fb6dc" intensity={0.45} position={[-6, 2, 4]} />
+      {/* Punto fondo: evita que lejanía quede negra. */}
+      <pointLight color="#2b5f96" intensity={1.0} position={[0, -0.5, -5]} distance={18} />
 
       <UnderwaterBackdrop />
       <EnvironmentModels quality={quality} />
       <SandFloor />
       <RockClusters />
       <SeaPlants density={quality.decorDensity} />
+      <CoralScatter density={quality.decorDensity} />
       <WaterSurface reducedMotion={quality.reducedMotion} />
       <UnderwaterLightRays />
       <SuspendedParticles count={Math.floor(quality.bubbleCount * 0.6)} reducedMotion={quality.reducedMotion} />

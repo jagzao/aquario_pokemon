@@ -3,12 +3,12 @@ import { registerSW } from 'virtual:pwa-register'
 import { POKEMON_LIST, ROSTER } from '../data/pokemon'
 import { useResponsiveQuality } from '../hooks/useResponsiveQuality'
 import { useWebGLSupport } from '../hooks/useWebGLSupport'
-import { useAmbientAudio } from '../hooks/useAmbientAudio'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
 import { usePokemonAvailability } from '../hooks/usePokemonAvailability'
 import { AquariumCanvas } from '../components/aquarium/AquariumCanvas'
 import { PokemonDetail } from '../components/pokemon/PokemonDetail'
 import { FloatingHud } from '../components/layout/FloatingHud'
+import { PokemonDock } from '../components/layout/PokemonDock'
 import { MobileBottomSheet } from '../components/layout/MobileBottomSheet'
 import { CreditsDialog } from '../components/layout/CreditsDialog'
 import { ErrorBoundary } from '../components/common/ErrorBoundary'
@@ -17,7 +17,6 @@ import { UnsupportedWebGL } from '../components/common/UnsupportedWebGL'
 export default function App() {
   const webgl = useWebGLSupport()
   const quality = useResponsiveQuality()
-  const audio = useAmbientAudio()
   const install = useInstallPrompt()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [creditsOpen, setCreditsOpen] = useState(false)
@@ -62,12 +61,8 @@ export default function App() {
     <div className="app">
       <FloatingHud
         onOpenCredits={() => setCreditsOpen(true)}
-        onToggleAudio={audio.toggle}
-        audioEnabled={audio.enabled}
         installAvailable={install.available}
         onInstall={install.install}
-        selectedId={selectedId}
-        onSelect={onSelect}
         roster={liveRoster}
         availableCount={availableCount}
       />
@@ -99,6 +94,8 @@ export default function App() {
           <PokemonDetail pokemon={selected} onClose={onDeselect} />
         </MobileBottomSheet>
       )}
+
+      <PokemonDock roster={liveRoster} selectedId={selectedId} onSelect={onSelect} />
 
       {creditsOpen && <CreditsDialog onClose={() => setCreditsOpen(false)} roster={liveRoster} />}
 

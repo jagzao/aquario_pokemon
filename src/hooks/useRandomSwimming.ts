@@ -7,6 +7,10 @@ import { movementRotation } from '../utils/movementOrientation'
 
 const MOVEMENT_START_DELAY = 1.7 // segundos de quietud inicial
 const MIN_WALL_MARGIN = 0.3 // colchón fijo adicional sobre el radio del Pokémon
+// ponytail: reducción global de velocidad pedida (-30%). Upgrade path: mover a config.
+const SPEED_SCALE = 0.7
+// ponytail: barrido vertical extra para nadadores (caminadores colapsan Y vía bounds). Upgrade: por-pokémon.
+const SWIM_VERTICAL_SWEEP = 0.45
 
 /**
  * Margen de seguridad contra paredes/piso/techo, proporcional al tamaño del Pokémon.
@@ -61,11 +65,30 @@ function buildLoopCurve(pokemon: PokemonData): { curve: THREE.CatmullRomCurve3; 
   const [minY, maxY] = shrinkRange(outer[2], outer[3], axisMargin(pokemon, 1))
   const [minZ, maxZ] = shrinkRange(outer[4], outer[5], axisMargin(pokemon, 2))
   const bounds: LoopBounds = { minX, maxX, minY, maxY, minZ, maxZ }
-  const center = new THREE.Vector3(...pokemon.model.initialPosition)
+  // Centro de la curva = initialPosition del Pokémon clampeado a los bounds.
+  // No usar midpoint directo (centraliza a todos en el origen → escena vacía).
+  // No usar initialPosition puro (criaturas con spawn fuera de bounds →
+  // elipse saturada contra pared → tangente inestable → jitter > 90°).
+  // Clamp initialPosition a [min+half, max-half] para que la elipse quepa.
+  const ip = pokemon.model.initialPosition
+  const halfX = (maxX - minX) / 2
+  const halfY = (maxY - minY) / 2
+  const halfZ = (maxZ - minZ) / 2
+  const center = new THREE.Vector3(
+    THREE.MathUtils.clamp(ip[0], minX + halfX * 0.25, maxX - halfX * 0.25),
+    THREE.MathUtils.clamp(ip[1], minY + halfY * 0.25, maxY - halfY * 0.25),
+    THREE.MathUtils.clamp(ip[2], minZ + halfZ * 0.25, maxZ - halfZ * 0.25),
+  )
   const seed = pokemon.number
   const spin = seed % 2 === 0 ? 1 : -1
-  const radiusX = 2.2 + (seed % 5) * 0.8
-  const radiusZ = radiusX * (0.55 + (seed % 3) * 0.15)
+  // ponytail: clampea radios al half-width disponible (defensivo vs bounds
+  // angostos como Goldeen Y). Saturación contra pared → tangente inestable.
+  const radiusX = Math.min(2.2 + (seed % 5) * 0.8, halfX * 0.7)
+  const radiusZ = Math.min(radiusX * (0.55 + (seed % 3) * 0.15), halfZ * 0.7)
+  // ponytail: amplitud Y clampeada al half-height (defensivo vs bounds angostos
+  // como Goldeen). Aplicar SWIM_VERTICAL_SWEEP sobre radiusX producía saturación
+  // de puntos Y contra techo/piso → misma clase de jitter que Froakie en X/Z.
+  const ampY = Math.min(radiusX * SWIM_VERTICAL_SWEEP, halfY * 0.6)
   const phase = (seed % 7) * 0.6
 
   const points: THREE.Vector3[] = []
@@ -77,10 +100,14 @@ function buildLoopCurve(pokemon: PokemonData): { curve: THREE.CatmullRomCurve3; 
   // percibido como un salto/temblor una vez por vuelta.
   for (let i = 0; i < segments; i++) {
     const angle = spin * ((i / segments) * Math.PI * 2) + phase
+    // ponytail: XZ elipse base. Y con freq=2 (entero) → periódico con la
+    // curva cerrada (CatmullRom closed=true) → sin discontinuidad en el seam.
+    // Freq no entero (0.5, 1.5) rompe la periodicidad y dispara jitter de
+    // orientación > 90° en la costura.
     points.push(
       new THREE.Vector3(
         THREE.MathUtils.clamp(center.x + Math.cos(angle) * radiusX, minX, maxX),
-        THREE.MathUtils.clamp(center.y + Math.sin(angle + phase) * radiusX * 0.18, minY, maxY),
+        THREE.MathUtils.clamp(center.y + Math.sin(angle * 2 + phase) * ampY, minY, maxY),
         THREE.MathUtils.clamp(center.z + Math.sin(angle) * radiusZ, minZ, maxZ),
       ),
     )
@@ -134,7 +161,7 @@ export function useRandomSwimming(
       const built = buildLoopCurve(pokemon)
       s.curve = built.curve
       s.bounds = built.bounds
-      s.curveDuration = Math.max(4, s.curve.getLength() / m.speed)
+      s.curveDuration = Math.max(4, s.curve.getLength() / (m.speed * SPEED_SCALE))
     }
 
     s.curveTime += delta * speedFactor
@@ -148,16 +175,16 @@ export function useRandomSwimming(
       THREE.MathUtils.clamp(pos.z, b.minZ, b.maxZ),
     )
 
-    // Solo yaw: el lazo tiene una leve onda vertical (ver buildLoopCurve) para que
-    // la posición no quede perfectamente plana, pero usar la tangente 3D completa
-    // para orientar al Pokémon lo hacía cabecear (nariz arriba/abajo) en cada
-    // ciclo — se leía como que se agachaban y se levantaban sin motivo. Se aplana
-    // la tangente al plano XZ antes de orientar, así solo giran para encarar su
-    // rumbo horizontal.
+    // Orientación: yaw desde tangente aplastado a XZ. Pitch reintroducía
+    // micro-jitter en curvas con Y no trivial (Froakie), mantenido apagado.
     const tangent = s.curve.getTangentAt(t).normalize()
     const flatTangent = new THREE.Vector3(tangent.x, 0, tangent.z)
     const facing = flatTangent.lengthSq() > 0.0001 ? flatTangent.normalize() : tangent
-    group.quaternion.slerp(movementRotation(facing, pokemon.model.forwardAxis), Math.min(1, m.turnSpeed * 0.5 * delta))
+    // ponytail: clamp delta para evitar saltos de orientación cuando el frame
+    // tarda mucho (lag / tab descartado). delta sin clampear → slerp factor
+    // cerca de 1 → snap completo entre muestras de 80ms → jitter > 90°.
+    const clampedDelta = Math.min(delta, 1 / 30)
+    group.quaternion.slerp(movementRotation(facing, pokemon.model.forwardAxis), Math.min(1, m.turnSpeed * 0.5 * clampedDelta))
     group.position.y = THREE.MathUtils.clamp(
       group.position.y + Math.sin(s.time * m.bobFrequency) * m.bobAmplitude * bobFactor * delta * 2,
       b.minY,

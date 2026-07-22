@@ -8,6 +8,7 @@ const FLOOR_Y = -2.6
 const IDS = [
   'squirtle', 'psyduck', 'gyarados', 'lapras', 'blastoise', 'froakie',
   'goldeen', 'greninja', 'manaphy', 'oshawott', 'tentacool', 'tentacruel',
+  'vaporeon', 'mudkip',
 ]
 
 declare global {
@@ -18,11 +19,11 @@ declare global {
 
 test('los Pokémon con modelo real permanecen dentro de la pecera durante ~15s de nado', async ({ page }) => {
   await page.goto('/')
-  await page.waitForTimeout(3000)
+  await page.waitForTimeout(6500)
 
   const violations: string[] = []
   for (let sample = 0; sample < 5; sample++) {
-    await page.waitForTimeout(3000)
+    await page.waitForTimeout(6500)
     const boxes = await page.evaluate((ids) => {
       const fn = window.__getPokemonWorldBox
       const out: Record<string, { min: number[]; max: number[] } | null> = {}
@@ -55,7 +56,7 @@ test('los Pokémon con modelo real permanecen dentro de la pecera durante ~15s d
 
 test('Gyarados es el Pokémon más grande y ningún targetSize baja de 0.35', async ({ page }) => {
   await page.goto('/')
-  await page.waitForTimeout(3000)
+  await page.waitForTimeout(6500)
 
   const sizes = await page.evaluate((ids) => {
     const fn = window.__getPokemonWorldBox

@@ -8,7 +8,8 @@ type Props = { reducedMotion: boolean }
 export function WaterSurface({ reducedMotion }: Props) {
   const meshRef = useRef<THREE.Mesh>(null)
   const geo = useMemo(() => {
-    const g = new THREE.PlaneGeometry(AQUARIUM_BOUNDS.x * 2.2, AQUARIUM_BOUNDS.z * 2.2, 32, 24)
+    // ponytail: mayor subdivisión → ondas más finas y creíbles desde abajo.
+    const g = new THREE.PlaneGeometry(AQUARIUM_BOUNDS.x * 2.4, AQUARIUM_BOUNDS.z * 2.4, 48, 32)
     return g
   }, [])
 
@@ -19,21 +20,30 @@ export function WaterSurface({ reducedMotion }: Props) {
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i)
       const y = pos.getY(i)
-      pos.setZ(i, Math.sin(x * 0.8 + t * 0.9) * 0.08 + Math.cos(y * 0.6 + t * 0.7) * 0.06)
+      // Tres ondas superpuestas → feeling de agua real, no oleaje metronómico.
+      pos.setZ(
+        i,
+        Math.sin(x * 0.6 + t * 0.8) * 0.1 +
+          Math.cos(y * 0.5 + t * 0.6) * 0.07 +
+          Math.sin((x + y) * 0.9 + t * 1.1) * 0.04,
+      )
     }
     pos.needsUpdate = true
+    ;(meshRef.current.geometry as THREE.PlaneGeometry).computeVertexNormals()
   })
 
   return (
     <mesh ref={meshRef} geometry={geo} position={[0, AQUARIUM_BOUNDS.y, 0]} rotation={[-Math.PI / 2, 0, 0]}>
       <meshStandardMaterial
-        color="#3d9bd1"
+        color="#7fd0f0"
         transparent
-        opacity={0.18}
+        opacity={0.35}
         side={THREE.DoubleSide}
-        metalness={0.35}
-        roughness={0.25}
+        metalness={0.6}
+        roughness={0.15}
         depthWrite={false}
+        emissive="#2d8ec4"
+        emissiveIntensity={0.4}
       />
     </mesh>
   )

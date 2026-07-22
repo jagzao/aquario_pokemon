@@ -4,10 +4,15 @@ import * as THREE from 'three'
 import { FLOOR_Y } from '../../data/pokemon'
 
 const PATCHES = [
-  { x: -4.2, z: 0.2, count: 6, tall: 0.7, color: '#0f5c4e' },
-  { x: 3.8, z: -0.8, count: 5, tall: 0.6, color: '#146b57' },
-  { x: -2.2, z: 2.6, count: 4, tall: 0.5, color: '#186b4f' },
-  { x: 2.4, z: 2.0, count: 5, tall: 0.65, color: '#0d4d45' },
+  { x: -4.2, z: 0.2, count: 7, tall: 0.75, color: '#0f5c4e' },
+  { x: 3.8, z: -0.8, count: 6, tall: 0.65, color: '#146b57' },
+  { x: -2.2, z: 2.6, count: 5, tall: 0.55, color: '#186b4f' },
+  { x: 2.4, z: 2.0, count: 6, tall: 0.7, color: '#0d4d45' },
+  // ponytail: patches extra para llenar fondo y dar sensación de ecosistema.
+  { x: -5.5, z: -1.5, count: 5, tall: 0.6, color: '#11524a' },
+  { x: 5.2, z: 2.6, count: 5, tall: 0.6, color: '#0c5447' },
+  { x: 0.5, z: -3.4, count: 6, tall: 0.7, color: '#136b54' },
+  { x: -3.5, z: 3.4, count: 4, tall: 0.55, color: '#0a4d44' },
 ]
 
 function mulberry32(seed: number) {

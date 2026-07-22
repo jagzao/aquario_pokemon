@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { AQUARIUM_BOUNDS, FLOOR_Y } from '../../data/pokemon'
@@ -7,6 +7,11 @@ type Props = { count: number; reducedMotion: boolean }
 
 export function SuspendedParticles({ count, reducedMotion }: Props) {
   const pointsRef = useRef<THREE.Points>(null)
+
+  // ponytail: same as BubbleParticles — disabling raycast evita bloquear clicks.
+  useEffect(() => {
+    if (pointsRef.current) pointsRef.current.raycast = () => {}
+  }, [])
 
   const { positions, speeds, drifts } = useMemo(() => {
     let seed = 0x9e3779b9 ^ count

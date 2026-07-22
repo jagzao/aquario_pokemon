@@ -32,6 +32,8 @@ export const POKEMON_LIST: PokemonData[] = [
       maxWaitTime: 2.2,
       bobAmplitude: 0.06,
       bobFrequency: 2.2,
+      // Camina por la arena: Y colapsa a -1.85 compensando centerOffset.y (-0.35).
+      bounds: [-6, 6, -1.95, -1.75, -4, 4],
     },
     boneSway: [
       { boneName: 'Tail1_040', axis: 'y', amplitude: 0.35, phaseOffset: 0 },
@@ -70,7 +72,7 @@ export const POKEMON_LIST: PokemonData[] = [
       // centerOffset.y (-0.45, sin escalar) para que la malla renderizada
       // quede cerca del piso, no el group.position sin compensar. X/Z
       // amplios para recorrer buena parte del fondo.
-      bounds: [-6, 6, -2.15, -1.95, -4, 4],
+      bounds: [-6, 6, -1.7, -1.5, -4, 4],
     },
     boneSway: [
       { boneName: '024_Tail1_023', axis: 'y', amplitude: 0.4, phaseOffset: 0 },
@@ -214,36 +216,39 @@ export const POKEMON_LIST: PokemonData[] = [
     stats: { hp: 130, attack: 65, defense: 60, specialAttack: 110, specialDefense: 95, speed: 65 },
     model: {
       path: '/models/pokemon/vaporeon.glb',
-      targetSize: 1.19,
+      targetSize: 0.045,
       sizeAxis: 'max',
       rotationOffset: [0, 0, 0],
       centerOffset: [0, -0.3, 0],
       forwardAxis: 'z',
       scaleMultiplier: 1,
-      initialPosition: [-1.5, 0.5, -3.1],
+      initialPosition: [-6.0, 1.4, -1.2],
     },
     movement: { speed: 0.29, turnSpeed: 1.4, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.1, bobFrequency: 1.8 },
   },
   {
-    id: 'toxapex',
-    name: 'Toxapex',
-    number: 748,
-    category: 'Pokémon Erizo Mar',
-    types: ['Agua', 'Veneno'],
+    id: 'mudkip',
+    name: 'Mudkip',
+    number: 258,
+    category: 'Pokémon Pez Lodo',
+    types: ['Agua'],
     description:
-      'Sus seis patas ocultan agujas venenosas. Los machos se reúnen alrededor de una hembra para protegerla.',
-    stats: { hp: 50, attack: 63, defense: 152, specialAttack: 53, specialDefense: 142, speed: 35 },
+      'La aleta de su cabeza es un radar muy preciso que le permite percibir sus alrededores. Vive en el barro.',
+    stats: { hp: 50, attack: 70, defense: 50, specialAttack: 50, specialDefense: 50, speed: 40 },
     model: {
-      path: '/models/pokemon/toxapex.glb',
-      targetSize: 0.89,
+      // ponytail: GLB de Mudkip pendiente de descarga. Cuando se consiga
+      // (Sketchfab CC-BY), colocar en public/models/pokemon/mudkip.glb y
+      // borrar este comentario. Mientras tanto cae a "próximamente".
+      path: '/models/pokemon/mudkip.glb',
+      targetSize: 0.6,
       sizeAxis: 'max',
       rotationOffset: [0, 0, 0],
       centerOffset: [0, -0.3, 0],
       forwardAxis: 'z',
       scaleMultiplier: 1,
-      initialPosition: [5.5, -1.8, 1.0],
+      initialPosition: [5.5, -1.5, 1.0],
     },
-    movement: { speed: 0.2, turnSpeed: 1.26, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.06, bobFrequency: 1.2 },
+    movement: { speed: 0.22, turnSpeed: 1.4, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.08, bobFrequency: 1.4 },
   },
   {
     id: 'oshawott',
@@ -264,7 +269,18 @@ export const POKEMON_LIST: PokemonData[] = [
       scaleMultiplier: 1,
       initialPosition: [-5.5, -0.8, -2.5],
     },
-    movement: { speed: 0.23, turnSpeed: 1.96, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.12, bobFrequency: 2.0 },
+    movement: {
+      speed: 0.23,
+      turnSpeed: 1.96,
+      minWaitTime: 1,
+      maxWaitTime: 2.5,
+      bobAmplitude: 0.12,
+      bobFrequency: 2.0,
+      // Camina por la arena como Psyduck: Y colapsa al punto medio
+      // (-1.75) compensando centerOffset.y (-0.3) para que la malla
+      // quede cerca del piso. X/Z amplios para recorrer el fondo.
+      bounds: [-6, 6, -1.85, -1.65, -4, 4],
+    },
     boneSway: [
       { boneName: 'Tail1_024', axis: 'y', amplitude: 0.12, phaseOffset: 0 },
       { boneName: 'Tail2_00', axis: 'y', amplitude: 0.22, phaseOffset: 0.6 },
@@ -289,7 +305,16 @@ export const POKEMON_LIST: PokemonData[] = [
       scaleMultiplier: 1,
       initialPosition: [6.3, -0.5, 2.0],
     },
-    movement: { speed: 0.33, turnSpeed: 2.24, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.1, bobFrequency: 2.2 },
+    movement: {
+      speed: 0.33,
+      turnSpeed: 2.24,
+      minWaitTime: 1,
+      maxWaitTime: 2.5,
+      bobAmplitude: 0.1,
+      bobFrequency: 2.2,
+      // Camina por la arena: Y colapsa a -1.75 compensando centerOffset.y (-0.3).
+      bounds: [-6, 6, -1.85, -1.65, -4, 4],
+    },
     boneSway: [
       { boneName: 'FeelerA1_04', axis: 'y', amplitude: 0.4, phaseOffset: 0 },
       { boneName: 'FeelerA2_01', axis: 'y', amplitude: 0.6, phaseOffset: 0.6 },
@@ -313,9 +338,18 @@ export const POKEMON_LIST: PokemonData[] = [
       centerOffset: [0, -0.3, 0],
       forwardAxis: 'z',
       scaleMultiplier: 1,
-      initialPosition: [5.5, -1.5, -3.2],
+      initialPosition: [5.5, 1.3, -3.2],
     },
-    movement: { speed: 0.29, turnSpeed: 2.1, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.13, bobFrequency: 2.3 },
+    movement: {
+      speed: 0.29,
+      turnSpeed: 2.1,
+      minWaitTime: 1,
+      maxWaitTime: 2.5,
+      bobAmplitude: 0.13,
+      bobFrequency: 2.3,
+      // Nada cerca de la superficie: Y acotado al medio superior del acuario.
+      bounds: [-6, 6, -0.5, 3.2, -4, 4],
+    },
   },
   {
     id: 'tentacool',
@@ -394,7 +428,16 @@ export const POKEMON_LIST: PokemonData[] = [
       scaleMultiplier: 1,
       initialPosition: [0.0, 2.3, -0.5],
     },
-    movement: { speed: 0.35, turnSpeed: 1.75, minWaitTime: 1, maxWaitTime: 2.5, bobAmplitude: 0.15, bobFrequency: 1.8 },
+    movement: {
+      speed: 0.35,
+      turnSpeed: 1.75,
+      minWaitTime: 1,
+      maxWaitTime: 2.5,
+      bobAmplitude: 0.15,
+      bobFrequency: 1.8,
+      // Camina por la arena: Y colapsa a -1.85 compensando centerOffset.y (-0.2).
+      bounds: [-6, 6, -1.95, -1.75, -4, 4],
+    },
     boneSway: [
       { boneName: 'LFeeler1_010', axis: 'y', amplitude: 0.4, phaseOffset: 0 },
       { boneName: 'LFeeler2_011', axis: 'y', amplitude: 0.6, phaseOffset: 0.6 },
@@ -412,7 +455,7 @@ export const ROSTER: RosterEntry[] = [
   { name: 'Magikarp' },
   { name: 'Blastoise' },
   { name: 'Vaporeon' },
-  { name: 'Toxapex' },
+  { name: 'Mudkip' },
   { name: 'Oshawott' },
   { name: 'Psyduck' },
   { name: 'Froakie' },

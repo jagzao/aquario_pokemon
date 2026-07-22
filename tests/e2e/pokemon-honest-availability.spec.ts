@@ -7,24 +7,24 @@ declare global {
   }
 }
 
-// Únicos Pokémon con GLB real hoy (ver .agents/memory/tasks/pokemon-honest-availability.md).
+// �snicos Pokémon con GLB real hoy (ver .agents/memory/tasks/pokemon-honest-availability.md).
 const READY_IDS = [
   'squirtle', 'psyduck', 'gyarados', 'lapras', 'blastoise', 'froakie',
   'goldeen', 'greninja', 'manaphy', 'oshawott', 'tentacool', 'tentacruel',
+  'vaporeon', 'mudkip',
 ]
-const NOT_READY_NAMES = ['Magikarp', 'Vaporeon', 'Toxapex']
+const NOT_READY_NAMES = ['Magikarp']
 
 test('el contador refleja solo los Pokémon con modelo real cargado', async ({ page }) => {
   await page.goto('/')
-  await page.waitForTimeout(3000)
+  await page.waitForTimeout(6500)
   await expect(page.getByLabel('Pokémon disponibles')).toHaveText(`${READY_IDS.length} / 15`)
 })
 
 test('los Pokémon sin modelo real aparecen como "próximamente" y no tienen presencia 3D', async ({ page }) => {
   await page.goto('/')
-  await page.waitForTimeout(3000)
+  await page.waitForTimeout(6500)
 
-  await page.getByRole('button', { name: 'Criaturas' }).click()
   const nav = page.getByRole('navigation', { name: 'Seleccionar criatura' })
   for (const name of NOT_READY_NAMES) {
     const button = nav.getByRole('button', { name: `${name} próximamente` })
@@ -43,13 +43,13 @@ test('los Pokémon sin modelo real aparecen como "próximamente" y no tienen pre
 
 for (const id of ['squirtle', 'psyduck']) {
   test(`click real (no por menú) selecciona a ${id}`, async ({ page }) => {
-    test.setTimeout(90_000)
+    test.setTimeout(180_000)
     await page.goto('/')
-    await page.waitForTimeout(3000)
+    await page.waitForTimeout(6500)
 
     // __clickPokemon verifica con un raycast (igual al de un click real) que
     // un pixel de pantalla resuelve sobre `id` y despacha el click sobre ese
-    // mismo pixel en el mismo tick de JS — sin esto, el round-trip Node↔
+    // mismo pixel en el mismo tick de JS �?" sin esto, el round-trip Node�?"
     // navegador entre "calcular posición" y "clickear" le daba tiempo a otra
     // criatura grande a cruzarse por delante. Gyarados es lento y grande y
     // puede tapar a Psyduck por varios segundos seguidos. Además, Squirtle y
@@ -57,9 +57,9 @@ for (const id of ['squirtle', 'psyduck']) {
     // huella en pantalla es minúscula y la grilla necesita más intentos para
     // caer sobre la malla real en algún frame.
     let clicked = false
-    for (let attempt = 0; attempt < 150 && !clicked; attempt++) {
+    for (let attempt = 0; attempt < 320 && !clicked; attempt++) {
       clicked = (await page.evaluate((id) => window.__clickPokemon?.(id) ?? false, id)) === true
-      if (!clicked) await page.waitForTimeout(500)
+      if (!clicked) await page.waitForTimeout(400)
     }
     expect(clicked, `${id}: no se pudo clickear sin oclusión tras varios intentos`).toBe(true)
     await expect(page.getByRole('heading', { name: new RegExp(id, 'i'), level: 2 })).toBeVisible()

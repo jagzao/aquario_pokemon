@@ -31,7 +31,7 @@ export function AquariumCanvas({ quality, selectedId, onSelect, onDeselect, avai
         toneMappingExposure: 1.15,
         outputColorSpace: THREE.SRGBColorSpace,
       }}
-      shadows={false}
+      shadows="soft"
       camera={{ position: [0, 1.2, 12], fov: 55, near: 0.1, far: 60 }}
       onPointerMissed={onDeselect}
       onCreated={(state) => {

@@ -8,12 +8,12 @@ test('carga el acuario con canvas WebGL', async ({ page }) => {
 })
 
 for (const name of ['Squirtle', 'Psyduck', 'Gyarados']) {
-  test(`abre detalle de ${name} desde el menú`, async ({ page }) => {
+  test(`abre detalle de ${name} desde el dock`, async ({ page }) => {
     await page.goto('/')
-    await page.getByRole('button', { name: 'Criaturas' }).click()
-    const rosterButton = page.getByRole('navigation', { name: 'Seleccionar criatura' }).getByRole('button', { name })
-    await expect(rosterButton).toBeVisible()
-    await rosterButton.click()
+    const dock = page.getByRole('navigation', { name: 'Seleccionar criatura' })
+    const item = dock.getByRole('button', { name: new RegExp(`Seleccionar ${name}$`) })
+    await expect(item).toBeVisible()
+    await item.click()
     await expect(page.getByRole('complementary', { name: `Detalle de ${name}` })).toBeVisible()
     await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible()
   })
@@ -21,8 +21,8 @@ for (const name of ['Squirtle', 'Psyduck', 'Gyarados']) {
 
 test('cerrar detalle', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Criaturas' }).click()
-  await page.getByRole('navigation', { name: 'Seleccionar criatura' }).getByRole('button', { name: 'Squirtle' }).click()
+  const dock = page.getByRole('navigation', { name: 'Seleccionar criatura' })
+  await dock.getByRole('button', { name: /Seleccionar Squirtle$/ }).click()
   await page.getByRole('button', { name: 'Cerrar detalle' }).click()
   await expect(page.locator('.sheet')).toHaveCount(0)
 })

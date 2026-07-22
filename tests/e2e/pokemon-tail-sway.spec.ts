@@ -13,7 +13,7 @@ const RIGGED = [
 
 test('la cola de Squirtle y Psyduck se mueve con el tiempo', async ({ page }) => {
   await page.goto('/')
-  await page.waitForTimeout(3000)
+  await page.waitForTimeout(6500)
 
   for (const { id, bones } of RIGGED) {
     for (const boneName of bones) {
@@ -35,7 +35,7 @@ test('la cola de Squirtle y Psyduck se mueve con el tiempo', async ({ page }) =>
 
 test('la amplitud de la cola nunca supera 0.21 rad respecto al rango observado', async ({ page }) => {
   await page.goto('/')
-  await page.waitForTimeout(3000)
+  await page.waitForTimeout(6500)
 
   for (const { id, bones, maxAmplitude } of RIGGED) {
     for (const boneName of bones) {
@@ -67,7 +67,7 @@ test('Gyarados y las especies con fallback procedural no lanzan errores por bone
 
 test('un hueso inexistente en la config no rompe la animación del resto', async ({ page }) => {
   await page.goto('/')
-  await page.waitForTimeout(3000)
+  await page.waitForTimeout(6500)
 
   // Tail1 de Squirtle sí existe y debe seguir animando aunque se pida un hueso inventado
   const rot = await page.evaluate(() => window.__getBoneRotation?.('squirtle', 'Tail1_040') ?? null)
@@ -98,10 +98,9 @@ test('seleccionar un Pokémon rigged reduce la frecuencia de vaivén de la cola'
 
   const normalMovement = await totalMovement('squirtle', 'Tail3_042', 10, 200)
 
-  await page.getByRole('button', { name: 'Criaturas' }).click()
   await page
     .getByRole('navigation', { name: 'Seleccionar criatura' })
-    .getByRole('button', { name: 'Squirtle' })
+    .getByRole('button', { name: /Seleccionar Squirtle$/ })
     .click()
   await page.waitForTimeout(1000)
 

@@ -79,9 +79,18 @@ export function PokemonModel({ pokemon, selected, reducedMotion, onSelect, onReg
       {(hovered || selected) && (
         <pointLight
           color="#67e8f9"
-          intensity={selected ? 2.2 : 1.1}
+          intensity={selected ? 2.0 : 1.0}
           distance={3.5}
           position={[0, 0.6, 0.4]}
+        />
+      )}
+      {/* Protagonista: rim back para separar silueta del fondo cuando está seleccionado. */}
+      {selected && (
+        <pointLight
+          color="#bfe8ff"
+          intensity={1.4}
+          distance={3}
+          position={[0, 0.6, -1.2]}
         />
       )}
 
@@ -130,7 +139,8 @@ function NormalizedPokemonModel({
     c.traverse((child) => {
       const m = child as THREE.Mesh
       if (m.isMesh) {
-        m.castShadow = false
+        // ponytail: sombras activadas para leer contacto con suelo y jerarquía visual.
+        m.castShadow = true
         m.receiveShadow = false
       }
     })
