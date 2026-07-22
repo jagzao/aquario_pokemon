@@ -1,8 +1,8 @@
 import { X } from 'lucide-react'
 import { LEGAL_NOTICE, MODEL_LICENSES } from '../../data/modelLicenses'
-import { ROSTER } from '../../data/pokemon'
+import type { LiveRosterEntry } from '../../types/pokemon'
 
-export function CreditsDialog({ onClose }: { onClose: () => void }) {
+export function CreditsDialog({ onClose, roster }: { onClose: () => void; roster: LiveRosterEntry[] }) {
   return (
     <div className="dialog-backdrop" onClick={onClose} role="presentation">
       <div
@@ -37,7 +37,7 @@ export function CreditsDialog({ onClose }: { onClose: () => void }) {
 
         <h3>Pokémon del acuario</h3>
         <ul className="roster-list">
-          {ROSTER.map((r) => (
+          {roster.map((r) => (
             <li key={r.name} className={r.available ? '' : 'roster-soon'}>
               {r.name}
               {!r.available && <span> · próximamente</span>}

@@ -17,7 +17,7 @@ export type NormalizedModelConfig = {
  * - No modifica la escena original cacheada.
  */
 export function normalizeGltfModel(
-  cloned: THREE.Group,
+  cloned: THREE.Object3D,
   config: NormalizedModelConfig,
 ): void {
   const box = new THREE.Box3().setFromObject(cloned)
@@ -39,7 +39,12 @@ export function normalizeGltfModel(
   const autoScale = config.targetSize / Math.max(measured, 0.001)
   const scale = config.manualScale ?? autoScale
 
-  cloned.position.sub(center).add(new THREE.Vector3(...config.centerOffset))
+  // position es una traslación en espacio del padre, no afectada por el scale
+  // que se aplica más abajo (ese solo escala a los hijos) — hay que compensar
+  // el centro manualmente por el factor de escala antes de restarlo, o el
+  // offset queda en unidades crudas del modelo (p. ej. cientos de unidades en
+  // exports con el pivote lejos de la malla).
+  cloned.position.copy(center).multiplyScalar(-scale).add(new THREE.Vector3(...config.centerOffset))
   cloned.rotation.set(...config.rotationOffset)
   cloned.scale.setScalar(scale * (config.scaleMultiplier ?? 1))
 }

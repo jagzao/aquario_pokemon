@@ -191,7 +191,7 @@ a {
 
 .hint {
   position: absolute;
-  bottom: max(1.4rem, env(safe-area-inset-bottom));
+  bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 5.5rem);
   left: 50%;
   transform: translateX(-50%);
   font-size: 0.82rem;
@@ -211,6 +211,212 @@ a {
 @keyframes hint-pulse {
   50% {
     opacity: 0.55;
+  }
+}
+
+/* Dock inferior tipo macOS */
+.dock {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(0.5rem, env(safe-area-inset-bottom));
+  z-index: 25;
+  width: min(680px, calc(100vw - 1.4rem));
+  pointer-events: none;
+}
+
+.dock-scroller {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.3rem;
+  /* ponytail: overflow visible en desktop → avatares escapan hacia arriba al
+     hover (scale 2x). Mobile mantiene overflow-x: auto para scroll táctil
+     (sin hover, magnification no aplica). */
+  overflow: visible;
+  scroll-behavior: smooth;
+  padding: 0.4rem 0.6rem;
+  /* Altura = altura original del avatar (2.2rem) + paddings ajustados. */
+  border-radius: 1.4rem;
+  background: rgba(8, 26, 44, 0.42);
+  border: 1px solid rgba(125, 211, 252, 0.10);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.dock-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.dock-item {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  /* Ancho fijo para que caben 15 items sin scroll nativo en desktop
+     (15 × 2.4rem + gaps = ~38rem ≈ 610px < 680px max-width del dock). */
+  width: 2.4rem;
+  padding: 0.1rem 0.05rem 0.1rem;
+  border-radius: 1rem;
+  color: rgba(240, 249, 255, 0.7);
+  /* Necesario para que el z-index del avatar funcione sobre los hermanos. */
+  position: relative;
+  transition: color 0.2s ease;
+}
+
+.dock-item:hover:not(.disabled),
+.dock-item:focus-visible:not(.disabled) {
+  color: var(--text);
+  z-index: 20;
+}
+
+.dock-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  /* Origen abajo-centro: el avatar "crece hacia arriba" como dock macOS. */
+  transform-origin: bottom center;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4), inset 0 0 0 2px rgba(255, 255, 255, 0.10);
+  /* ponytail: ZOOM OUT con ease-in (lento al inicio, rápido al final).
+     cubic-bezier(0.42, 0, 1, 1) = ease-in cuádrico, 0.7s de duración.
+     El :hover sobreescribe con ease-out para el zoom IN (entrada suave). */
+  transition: transform 0.7s cubic-bezier(0.42, 0, 1, 1),
+              box-shadow 0.7s cubic-bezier(0.42, 0, 1, 1);
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+}
+
+/* Magnification al hover: escala 2.0 (doble del tamaño base) + z-index alto.
+   Curva ease-out cuádrico para el zoom IN (entrada suave). */
+.dock-item:hover:not(.disabled) .dock-avatar {
+  transform: scale(2) translateY(-4px);
+  z-index: 30;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5), inset 0 0 0 2px rgba(255, 255, 255, 0.15);
+  transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1),
+              box-shadow 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+/* Selected: pequeña escala base + ring cian */
+.dock-item.active .dock-avatar {
+  transform: scale(1.12);
+  box-shadow:
+    0 6px 18px rgba(56, 189, 248, 0.5),
+    inset 0 0 0 2px var(--primary),
+    0 0 0 3px rgba(56, 189, 248, 0.18);
+}
+
+/* Hover + active a la vez: mantiene el 2.0 del hover + z-index alto. */
+.dock-item.active:hover:not(.disabled) .dock-avatar {
+  transform: scale(2) translateY(-4px);
+  z-index: 30;
+}
+
+.dock-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  /* Ligero zoom interno al hover para "vida". */
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dock-item:hover .dock-avatar-img {
+  transform: scale(1.06);
+}
+
+.dock-initial {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.95);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  letter-spacing: -0.02em;
+}
+
+.dock-name {
+  font-size: 0.62rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-align: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.78;
+  transition: opacity 0.2s ease;
+}
+
+.dock-item.active {
+  color: var(--text);
+}
+
+.dock-item.active .dock-name {
+  opacity: 1;
+  font-weight: 700;
+}
+
+.dock-item.disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.dock-soon {
+  font-size: 0.54rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-top: -0.1rem;
+}
+
+.dock-soon-overlay {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(1, 5, 12, 0.55);
+}
+
+@media (max-width: 768px) {
+  .dock {
+    width: calc(100vw - 0.8rem);
+    bottom: max(0.4rem, env(safe-area-inset-bottom));
+  }
+
+  /* En móvil el sheet inferior tapa el dock: ocultarlo cuando hay selección. */
+  .app:has(.sheet.open) .dock {
+    display: none;
+  }
+
+  .dock-scroller {
+    /* Mobile: scroll táctil nativo (sin hover, magnification no aplica). */
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    gap: 0.25rem;
+    padding: 0.35rem 0.5rem;
+  }
+
+  .dock-item {
+    width: 2.2rem;
+    scroll-snap-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-scroller,
+  .dock-avatar,
+  .dock-avatar-img {
+    transition: none;
+    scroll-behavior: auto;
   }
 }
 

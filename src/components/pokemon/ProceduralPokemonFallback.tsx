@@ -77,38 +77,73 @@ export function ProceduralPokemonFallback({ pokemon }: { pokemon: PokemonData })
     )
   }
 
-  // Squirtle
+  if (pokemon.id === 'squirtle') {
+    return (
+      <group>
+        {/* Caparazón */}
+        <mesh position={[0, 0, 0.12]}>
+          <sphereGeometry args={[0.42, 14, 14]} />
+          <meshStandardMaterial color="#8a5a33" roughness={0.8} />
+        </mesh>
+        {/* Cuerpo */}
+        <mesh position={[0, -0.05, -0.15]}>
+          <sphereGeometry args={[0.34, 14, 14]} />
+          <meshStandardMaterial color="#79c7e3" roughness={0.6} />
+        </mesh>
+        {/* Cabeza */}
+        <mesh position={[0, 0.4, -0.25]}>
+          <sphereGeometry args={[0.28, 14, 14]} />
+          <meshStandardMaterial color="#79c7e3" roughness={0.6} />
+        </mesh>
+        {/* Ojos */}
+        <mesh position={[0.11, 0.48, -0.47]}>
+          <sphereGeometry args={[0.05, 8, 8]} />
+          <meshStandardMaterial color="#1a1a1a" />
+        </mesh>
+        <mesh position={[-0.11, 0.48, -0.47]}>
+          <sphereGeometry args={[0.05, 8, 8]} />
+          <meshStandardMaterial color="#1a1a1a" />
+        </mesh>
+        {/* Cola */}
+        <mesh position={[0, -0.05, 0.55]} rotation={[-0.6, 0, 0]}>
+          <coneGeometry args={[0.12, 0.4, 8]} />
+          <meshStandardMaterial color="#79c7e3" roughness={0.6} />
+        </mesh>
+      </group>
+    )
+  }
+
+  // Genérico: silueta acuática simple coloreada por tipo, para especies sin GLB propio.
+  // La geometría base mide ~1 unidad de largo a escala 1, igual que normalizeGltfModel
+  // escala los GLB reales: el fallback debe reflejar fielmente targetSize, sin aplanarlo.
+  const bodyColor = FALLBACK_TYPE_COLORS[pokemon.types[0]] ?? '#5aa9d6'
+  const scale = pokemon.model.targetSize
   return (
-    <group>
-      {/* Caparazón */}
-      <mesh position={[0, 0, 0.12]}>
-        <sphereGeometry args={[0.42, 14, 14]} />
-        <meshStandardMaterial color="#8a5a33" roughness={0.8} />
+    <group scale={scale}>
+      <mesh position={[0, 0, 0]}>
+        <capsuleGeometry args={[0.28, 0.4, 8, 12]} />
+        <meshStandardMaterial color={bodyColor} roughness={0.55} />
       </mesh>
-      {/* Cuerpo */}
-      <mesh position={[0, -0.05, -0.15]}>
-        <sphereGeometry args={[0.34, 14, 14]} />
-        <meshStandardMaterial color="#79c7e3" roughness={0.6} />
-      </mesh>
-      {/* Cabeza */}
-      <mesh position={[0, 0.4, -0.25]}>
-        <sphereGeometry args={[0.28, 14, 14]} />
-        <meshStandardMaterial color="#79c7e3" roughness={0.6} />
-      </mesh>
-      {/* Ojos */}
-      <mesh position={[0.11, 0.48, -0.47]}>
+      <mesh position={[0.1, 0.08, -0.38]}>
         <sphereGeometry args={[0.05, 8, 8]} />
         <meshStandardMaterial color="#1a1a1a" />
       </mesh>
-      <mesh position={[-0.11, 0.48, -0.47]}>
+      <mesh position={[-0.1, 0.08, -0.38]}>
         <sphereGeometry args={[0.05, 8, 8]} />
         <meshStandardMaterial color="#1a1a1a" />
       </mesh>
-      {/* Cola */}
-      <mesh position={[0, -0.05, 0.55]} rotation={[-0.6, 0, 0]}>
-        <coneGeometry args={[0.12, 0.4, 8]} />
-        <meshStandardMaterial color="#79c7e3" roughness={0.6} />
+      <mesh position={[0, 0, 0.42]} rotation={[Math.PI / 2, 0, 0]}>
+        <coneGeometry args={[0.16, 0.3, 8]} />
+        <meshStandardMaterial color={bodyColor} roughness={0.55} />
       </mesh>
     </group>
   )
+}
+
+const FALLBACK_TYPE_COLORS: Record<string, string> = {
+  Agua: '#4a9cc7',
+  Volador: '#8fd4f5',
+  Hielo: '#a8e0f0',
+  Siniestro: '#4a4a5e',
+  Veneno: '#8f5aa8',
 }

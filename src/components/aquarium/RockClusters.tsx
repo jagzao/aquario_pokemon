@@ -55,6 +55,8 @@ export function RockClusters() {
   useLayoutEffect(() => {
     const mesh = meshRef.current
     if (!mesh) return
+    // ponytail: decor no intercepta raycast de clicks a pokemon.
+    mesh.raycast = () => {}
     data.forEach((d, i) => {
       mesh.setMatrixAt(i, d.matrix)
       mesh.setColorAt(i, d.color)

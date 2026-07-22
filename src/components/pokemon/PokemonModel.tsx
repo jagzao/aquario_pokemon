@@ -1,14 +1,13 @@
-import { Suspense, useCallback, useEffect, useRef, useMemo, useState } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useMemo, useState } from 'react'
 import { useGLTF, useAnimations } from '@react-three/drei'
 import * as THREE from 'three'
 import { SkeletonUtils } from 'three-stdlib'
 import type { PokemonData } from '../../types/pokemon'
 import { useRandomSwimming } from '../../hooks/useRandomSwimming'
+import { useBoneSway } from '../../hooks/useBoneSway'
 import { ErrorBoundary } from '../common/ErrorBoundary'
-import { ProceduralPokemonFallback } from './ProceduralPokemonFallback'
 import { normalizeGltfModel } from '../../utils/normalizeGltfModel'
 import { POKEMON_MODEL_DEFAULTS } from '../../utils/modelConfig'
-import { useProceduralBones } from '../../behaviors/proceduralBones'
 
 type Props = {
   pokemon: PokemonData
@@ -16,32 +15,16 @@ type Props = {
   reducedMotion: boolean
   onSelect: (id: string) => void
   onRegister: (id: string, ref: React.RefObject<THREE.Group | null>) => void
+  onBroken: (id: string) => void
 }
 
-function DevFallbackMarker({ name }: { name: string }) {
-  if (!import.meta.env.DEV) return null
-  return (
-    <group position={[0, 1.3, 0]}>
-      <mesh>
-        <planeGeometry args={[2.2, 0.35]} />
-        <meshBasicMaterial color="#d43f3f" transparent opacity={0.9} depthTest={false} />
-      </mesh>
-      <TextSprite name={name} />
-    </group>
-  )
-}
-
-function TextSprite({ name }: { name: string }) {
-  // ponytail: text sprite placeholder; replace with canvas texture when labels needed in dev.
-  void name
-  return null
-}
-
-export function PokemonModel({ pokemon, selected, reducedMotion, onSelect, onRegister }: Props) {
+export function PokemonModel({ pokemon, selected, reducedMotion, onSelect, onRegister, onBroken }: Props) {
   const groupRef = useRef<THREE.Group>(null)
   const [hovered, setHovered] = useState(false)
   const defaults = POKEMON_MODEL_DEFAULTS[pokemon.id]
-  const config = { ...defaults, ...pokemon.model }
+  // Memoizado: si se recrea en cada render, dispara de nuevo la normalización del
+  // GLB (ver NormalizedPokemonModel) cada vez que cambia hover/selección.
+  const config = useMemo(() => ({ ...defaults, ...pokemon.model }), [defaults, pokemon])
 
   useRandomSwimming(groupRef, pokemon, selected, reducedMotion)
 
@@ -59,9 +42,10 @@ export function PokemonModel({ pokemon, selected, reducedMotion, onSelect, onReg
 
   const handleError = useCallback(() => {
     if (import.meta.env.DEV) {
-      console.warn(`[fallback activo] ${pokemon.name} (${pokemon.model.path})`)
+      console.warn(`[modelo roto] ${pokemon.name} (${pokemon.model.path})`)
     }
-  }, [pokemon])
+    onBroken(pokemon.id)
+  }, [pokemon, onBroken])
 
   const handlePointerDown = useCallback(
     (e: { stopPropagation: () => void }) => {
@@ -86,6 +70,7 @@ export function PokemonModel({ pokemon, selected, reducedMotion, onSelect, onReg
   return (
     <group
       ref={groupRef}
+      name={pokemon.id}
       position={pokemon.model.initialPosition}
       onPointerDown={handlePointerDown}
       onPointerEnter={handlePointerEnter}
@@ -94,24 +79,24 @@ export function PokemonModel({ pokemon, selected, reducedMotion, onSelect, onReg
       {(hovered || selected) && (
         <pointLight
           color="#67e8f9"
-          intensity={selected ? 2.2 : 1.1}
+          intensity={selected ? 2.0 : 1.0}
           distance={3.5}
           position={[0, 0.6, 0.4]}
         />
       )}
+      {/* Protagonista: rim back para separar silueta del fondo cuando está seleccionado. */}
+      {selected && (
+        <pointLight
+          color="#bfe8ff"
+          intensity={1.4}
+          distance={3}
+          position={[0, 0.6, -1.2]}
+        />
+      )}
 
-      <ErrorBoundary
-        label={pokemon.name}
-        fallback={
-          <>
-            <DevFallbackMarker name={`Fallback: ${pokemon.name}`} />
-            <ProceduralPokemonFallback pokemon={pokemon} />
-          </>
-        }
-        onError={handleError}
-      >
+      <ErrorBoundary label={pokemon.name} fallback={null} onError={handleError}>
         <Suspense fallback={null}>
-          <NormalizedPokemonModel pokemon={pokemon} config={config} reducedMotion={reducedMotion} />
+          <NormalizedPokemonModel pokemon={pokemon} config={config} selected={selected} />
         </Suspense>
       </ErrorBoundary>
     </group>
@@ -121,19 +106,18 @@ export function PokemonModel({ pokemon, selected, reducedMotion, onSelect, onReg
 function NormalizedPokemonModel({
   pokemon,
   config,
-  reducedMotion,
+  selected,
 }: {
   pokemon: PokemonData
   config: PokemonData['model']
-  reducedMotion: boolean
+  selected: boolean
 }) {
   const { scene, animations } = useGLTF(pokemon.model.path)
   const groupRef = useRef<THREE.Group>(null)
-  const clonedRef = useRef<THREE.Group | null>(null)
+  const skinnedMeshRef = useRef<THREE.SkinnedMesh | null>(null)
   const { actions, names } = useAnimations(animations, groupRef)
 
-  // LEVEL_B (skeleton sin clips): remo/pataleo procedural. No-op para LEVEL_C.
-  useProceduralBones(clonedRef, pokemon.id, reducedMotion)
+  useBoneSway(skinnedMeshRef, pokemon.boneSway, pokemon.movement.speed, selected)
 
   useEffect(() => {
     if (names.length > 0) {
@@ -145,33 +129,42 @@ function NormalizedPokemonModel({
     }
   }, [actions, names])
 
-  useEffect(() => {
-    if (!clonedRef.current) return
-    normalizeGltfModel(clonedRef.current, {
-      targetSize: config.targetSize,
-      sizeAxis: config.sizeAxis,
-      rotationOffset: config.rotationOffset,
-      centerOffset: config.centerOffset,
-      scaleMultiplier: config.scaleMultiplier,
-      manualScale: config.manualScale,
-    })
-  }, [config])
-
+  // Clonar y normalizar en el mismo paso: normalizeGltfModel mide y transforma el
+  // objeto in-place, así que debe correr exactamente una vez sobre un clon recién
+  // creado a partir de `scene` (el original cacheado, nunca transformado). Si se
+  // separa en un useEffect aparte, cualquier re-render (incl. el doble-invoke de
+  // StrictMode) vuelve a medir un objeto ya transformado y compone la escala/rotación.
   const cloned = useMemo(() => {
     const c = SkeletonUtils.clone(scene)
     c.traverse((child) => {
       const m = child as THREE.Mesh
       if (m.isMesh) {
-        m.castShadow = false
+        // ponytail: sombras activadas para leer contacto con suelo y jerarquía visual.
+        m.castShadow = true
         m.receiveShadow = false
       }
     })
+    normalizeGltfModel(c, {
+      targetSize: config.targetSize,
+      sizeAxis: config.sizeAxis,
+      rotationOffset: config.rotationOffset,
+      centerOffset: config.centerOffset,
+      scaleMultiplier: config.scaleMultiplier,
+    })
     return c
-  }, [scene])
+  }, [scene, config])
+
+  useLayoutEffect(() => {
+    let found: THREE.SkinnedMesh | null = null
+    cloned.traverse((child) => {
+      if (!found && (child as THREE.SkinnedMesh).isSkinnedMesh) found = child as THREE.SkinnedMesh
+    })
+    skinnedMeshRef.current = found
+  }, [cloned])
 
   return (
     <group ref={groupRef}>
-      <primitive ref={clonedRef} object={cloned} />
+      <primitive object={cloned} />
     </group>
   )
 }

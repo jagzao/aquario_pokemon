@@ -42,9 +42,33 @@ export type PokemonData = {
     /** [minX, maxX, minY, maxY, minZ, maxZ] región propia dentro del acuario */
     bounds?: [number, number, number, number, number, number]
   }
+  /**
+   * Vaivén procedural de huesos (ej. cola) para GLB rigged sin clips de animación.
+   * Ausente para especies sin esqueleto o sin config declarada — degrada en silencio.
+   */
+  boneSway?: BoneSwayBone[]
 }
 
+export type BoneSwayBone = {
+  /** Nombre del hueso tal como aparece en el GLB (skeleton.bones[i].name). */
+  boneName: string
+  axis: 'x' | 'y' | 'z'
+  /** Amplitud máxima en radianes respecto a la rotación de reposo. */
+  amplitude: number
+  /** Fase (radianes) sumada a `time * frecuencia`, progresiva por segmento. */
+  phaseOffset: number
+}
+
+/** Orden de exhibición curado; la disponibilidad real se calcula en runtime, nunca aquí. */
 export type RosterEntry = {
+  name: string
+}
+
+/** Estado real de carga de un modelo, derivado en runtime — nunca hardcodeado. */
+export type PokemonAvailability = 'ready' | 'placeholder' | 'missing' | 'broken'
+
+/** Entrada de roster con disponibilidad ya resuelta, lista para mostrar en UI. */
+export type LiveRosterEntry = {
   name: string
   available: boolean
 }

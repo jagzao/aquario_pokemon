@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { AQUARIUM_BOUNDS } from '../../data/pokemon'
@@ -6,7 +6,12 @@ import { AQUARIUM_BOUNDS } from '../../data/pokemon'
 type Props = { count: number; reducedMotion: boolean }
 
 export function BubbleParticles({ count, reducedMotion }: Props) {
+  // ponytail: Points por default tiene raycast con threshold 1 unidad, capta
+  // clicks del usuario y bloquea selección de Pokémon tras bubbles. Desactivado.
   const pointsRef = useRef<THREE.Points>(null)
+  useEffect(() => {
+    if (pointsRef.current) pointsRef.current.raycast = () => {}
+  }, [])
 
   const { positions, speeds, sizes } = useMemo(() => {
     let seed = 0x9e3779b9 ^ count
@@ -48,20 +53,53 @@ export function BubbleParticles({ count, reducedMotion }: Props) {
     pos.needsUpdate = true
   })
 
+  // ponytail: shader mínimo para que pointsMaterial respete el atributo `size`
+  // por-vértice (pointsMaterial nativo lo ignora). Upgrade: pasar a drei <Points>.
+  const material = useMemo(() => {
+    return new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.NormalBlending,
+      uniforms: {
+        uColor: { value: new THREE.Color('#d6f2ff') },
+        uOpacity: { value: 0.55 },
+      },
+      vertexShader: /* glsl */ `
+        attribute float size;
+        uniform float uPixelRatio;
+        varying float vAlpha;
+        void main() {
+          vAlpha = clamp(size / 0.12, 0.45, 1.0);
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = size * (300.0 / -mv.z);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uColor;
+        uniform float uOpacity;
+        varying float vAlpha;
+        void main() {
+          vec2 uv = gl_PointCoord - 0.5;
+          float r = length(uv);
+          if (r > 0.5) discard;
+          // Borde más luminoso (burbuja) + centro translúcido.
+          float rim = smoothstep(0.5, 0.32, r);
+          float core = smoothstep(0.25, 0.0, r) * 0.4;
+          float a = (rim * 0.7 + core) * uOpacity * vAlpha;
+          gl_FragColor = vec4(uColor, a);
+        }
+      `,
+    })
+  }, [])
+
   return (
     <points ref={pointsRef}>
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
         <bufferAttribute attach="attributes-size" args={[sizes, 1]} />
       </bufferGeometry>
-      <pointsMaterial
-        color="#d6f2ff"
-        size={0.06}
-        transparent
-        opacity={0.5}
-        sizeAttenuation
-        depthWrite={false}
-      />
+      <primitive object={material} attach="material" />
     </points>
   )
 }

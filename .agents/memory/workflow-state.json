@@ -1,22 +1,13 @@
 {
-  "currentFeature": "aquarium-tunnel",
+  "currentFeature": "pokemon-honest-availability",
   "currentStage": "quality-runner",
   "lastAgent": "/quality-runner",
-  "lastUpdated": "2026-07-20T00:00:00.000Z",
+  "lastUpdated": "2026-07-21T20:10:00.000Z",
   "blockers": [],
   "humanApprovalRequired": false,
   "stages": {
-    "spec": {
-      "status": "done",
-      "completedAt": "2026-07-17T23:15:59.531Z"
-    },
-    "auto-implement": {
-      "status": "done",
-      "completedAt": "2026-07-17T23:44:06.188Z"
-    },
-    "quality-runner": {
-      "status": "done",
-      "completedAt": "2026-07-20T00:00:00.000Z"
-    }
+    "spec": { "status": "done", "completedAt": "2026-07-21T18:30:56.879Z" },
+    "auto-implement": { "status": "done", "completedAt": "2026-07-21T18:53:51.747Z" },
+    "quality-runner": { "status": "done", "completedAt": "2026-07-21T20:10:00.000Z" }
   }
 }

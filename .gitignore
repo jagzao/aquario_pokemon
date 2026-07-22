@@ -7,6 +7,7 @@ test-results
 playwright-report
 /squirtle/
 .vercel
-
-# Paquetes fuente de modelos 3D (los GLB optimizados viven en public/models/)
+# ponytail: sources GLB pesados (~50 MB), no necesarios para build. GLBs finales ya en public/models/pokemon/.
 modelos3d/
+# ponytail: videos evidence grandes (~60 MB), no necesarios en repo.
+docs/evidence/videos/
