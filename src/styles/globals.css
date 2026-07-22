@@ -234,9 +234,11 @@ a {
   overflow-y: visible;
   scroll-behavior: smooth;
   scroll-snap-type: x proximity;
-  padding: 0.5rem 0.7rem 0.45rem;
-  /* Padding-bottom extra para que el avatar放大 no se recorte por el scroll-x. */
-  border-radius: 1.25rem;
+  /* ponytail: padding-top generoso para que el avatar escalado 2× no se
+     recorte (overflow-x:auto fuerza overflow-y computado a auto/scroll
+     aunque pongas visible — la única salida es dejar espacio real). */
+  padding: 3rem 0.7rem 0.45rem;
+  border-radius: 1.6rem;
   background: rgba(8, 26, 44, 0.42);
   border: 1px solid rgba(125, 211, 252, 0.10);
   backdrop-filter: blur(18px) saturate(1.4);
@@ -263,12 +265,15 @@ a {
   padding: 0.1rem 0.05rem 0.1rem;
   border-radius: 1rem;
   color: rgba(240, 249, 255, 0.7);
-  transition: color 0.18s ease;
+  /* Necesario para que el z-index del avatar funcione sobre los hermanos. */
+  position: relative;
+  transition: color 0.2s ease;
 }
 
 .dock-item:hover:not(.disabled),
 .dock-item:focus-visible:not(.disabled) {
   color: var(--text);
+  z-index: 20;
 }
 
 .dock-avatar {
@@ -281,18 +286,20 @@ a {
   /* Origen abajo-centro: el avatar "crece hacia arriba" como dock macOS. */
   transform-origin: bottom center;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4), inset 0 0 0 2px rgba(255, 255, 255, 0.10);
-  /* ponytail: ease-out expo muy suave (rápido al inicio, deceleración larga). */
-  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1),
-              box-shadow 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  /* ponytail: ease-out quart muy suave (rápido al inicio, deceleración muy larga).
+     0.7s de duración para que el agrandamiento se perciba fluido, no snap. */
+  transition: transform 0.7s cubic-bezier(0.25, 1, 0.5, 1),
+              box-shadow 0.7s cubic-bezier(0.25, 1, 0.5, 1);
   overflow: hidden;
   background-size: cover;
   background-position: center;
 }
 
-/* Magnification al hover: escala 2.0 (doble del tamaño base). */
+/* Magnification al hover: escala 2.0 (doble del tamaño base) + z-index alto. */
 .dock-item:hover:not(.disabled) .dock-avatar {
   transform: scale(2) translateY(-4px);
-  z-index: 2;
+  z-index: 30;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5), inset 0 0 0 2px rgba(255, 255, 255, 0.15);
 }
 
 /* Selected: pequeña escala base + ring cian */
@@ -304,9 +311,10 @@ a {
     0 0 0 3px rgba(56, 189, 248, 0.18);
 }
 
-/* Hover + active a la vez: mantiene el 2.0 del hover. */
+/* Hover + active a la vez: mantiene el 2.0 del hover + z-index alto. */
 .dock-item.active:hover:not(.disabled) .dock-avatar {
   transform: scale(2) translateY(-4px);
+  z-index: 30;
 }
 
 .dock-avatar-img {
