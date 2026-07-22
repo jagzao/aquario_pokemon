@@ -20,6 +20,19 @@ function dynamicMargin(pokemon: PokemonData): number {
   return pokemon.model.targetSize * (Math.sqrt(3) / 2) + MIN_WALL_MARGIN
 }
 
+/**
+ * Margen por eje: además del margen dinámico por tamaño, suma el propio
+ * centerOffset del modelo — normalizeGltfModel lo aplica como offset absoluto
+ * (no escalado) dentro del group que sí sigue la curva de nado, así que la
+ * malla renderizada puede quedar desplazada de group.position por ese valor
+ * fijo sin importar qué tan chico sea targetSize. Sin esto, un Pokémon con
+ * centerOffset.y grande (ej. Psyduck) podía terminar con la malla atravesando
+ * el piso aunque group.position.y estuviera dentro de los bounds.
+ */
+function axisMargin(pokemon: PokemonData, axisIndex: 0 | 1 | 2): number {
+  return dynamicMargin(pokemon) + Math.abs(pokemon.model.centerOffset[axisIndex])
+}
+
 /** Aplica el margen a un rango [min, max]; si se invierte, colapsa al punto medio original. */
 function shrinkRange(min: number, max: number, margin: number): [number, number] {
   const shrunkMin = min + margin
@@ -44,15 +57,14 @@ function buildLoopCurve(pokemon: PokemonData): { curve: THREE.CatmullRomCurve3; 
     -AQUARIUM_BOUNDS.z,
     AQUARIUM_BOUNDS.z,
   ]
-  const margin = dynamicMargin(pokemon)
-  const [minX, maxX] = shrinkRange(outer[0], outer[1], margin)
-  const [minY, maxY] = shrinkRange(outer[2], outer[3], margin)
-  const [minZ, maxZ] = shrinkRange(outer[4], outer[5], margin)
+  const [minX, maxX] = shrinkRange(outer[0], outer[1], axisMargin(pokemon, 0))
+  const [minY, maxY] = shrinkRange(outer[2], outer[3], axisMargin(pokemon, 1))
+  const [minZ, maxZ] = shrinkRange(outer[4], outer[5], axisMargin(pokemon, 2))
   const bounds: LoopBounds = { minX, maxX, minY, maxY, minZ, maxZ }
   const center = new THREE.Vector3(...pokemon.model.initialPosition)
   const seed = pokemon.number
   const spin = seed % 2 === 0 ? 1 : -1
-  const radiusX = 1.6 + (seed % 5) * 0.55
+  const radiusX = 2.2 + (seed % 5) * 0.8
   const radiusZ = radiusX * (0.55 + (seed % 3) * 0.15)
   const phase = (seed % 7) * 0.6
 
@@ -136,8 +148,16 @@ export function useRandomSwimming(
       THREE.MathUtils.clamp(pos.z, b.minZ, b.maxZ),
     )
 
+    // Solo yaw: el lazo tiene una leve onda vertical (ver buildLoopCurve) para que
+    // la posición no quede perfectamente plana, pero usar la tangente 3D completa
+    // para orientar al Pokémon lo hacía cabecear (nariz arriba/abajo) en cada
+    // ciclo — se leía como que se agachaban y se levantaban sin motivo. Se aplana
+    // la tangente al plano XZ antes de orientar, así solo giran para encarar su
+    // rumbo horizontal.
     const tangent = s.curve.getTangentAt(t).normalize()
-    group.quaternion.slerp(movementRotation(tangent, pokemon.model.forwardAxis), Math.min(1, m.turnSpeed * 0.5 * delta))
+    const flatTangent = new THREE.Vector3(tangent.x, 0, tangent.z)
+    const facing = flatTangent.lengthSq() > 0.0001 ? flatTangent.normalize() : tangent
+    group.quaternion.slerp(movementRotation(facing, pokemon.model.forwardAxis), Math.min(1, m.turnSpeed * 0.5 * delta))
     group.position.y = THREE.MathUtils.clamp(
       group.position.y + Math.sin(s.time * m.bobFrequency) * m.bobAmplitude * bobFactor * delta * 2,
       b.minY,
