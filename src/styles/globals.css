@@ -294,12 +294,12 @@ a {
   background-position: center;
 }
 
-/* Magnification al hover: escala 2.0 (doble del tamaño base) + z-index alto.
+/* Magnification al hover: escala 3.5 (mucho más grande) + z-index alto.
    Curva ease-out cuádrico para el zoom IN (entrada suave). */
 .dock-item:hover:not(.disabled) .dock-avatar {
-  transform: scale(2) translateY(-4px);
+  transform: scale(3.5) translateY(-6px);
   z-index: 30;
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5), inset 0 0 0 2px rgba(255, 255, 255, 0.15);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55), inset 0 0 0 2px rgba(255, 255, 255, 0.18);
   transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1),
               box-shadow 0.5s cubic-bezier(0.25, 1, 0.5, 1);
 }
@@ -313,9 +313,9 @@ a {
     0 0 0 3px rgba(56, 189, 248, 0.18);
 }
 
-/* Hover + active a la vez: mantiene el 2.0 del hover + z-index alto. */
+/* Hover + active a la vez: mantiene el 3.5 del hover + z-index alto. */
 .dock-item.active:hover:not(.disabled) .dock-avatar {
-  transform: scale(2) translateY(-4px);
+  transform: scale(3.5) translateY(-6px);
   z-index: 30;
 }
 
