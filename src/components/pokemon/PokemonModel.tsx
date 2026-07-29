@@ -16,9 +16,10 @@ type Props = {
   onSelect: (id: string) => void
   onRegister: (id: string, ref: React.RefObject<THREE.Group | null>) => void
   onBroken: (id: string) => void
+  allRefs: React.RefObject<Map<string, React.RefObject<THREE.Group | null>>>
 }
 
-export function PokemonModel({ pokemon, selected, reducedMotion, onSelect, onRegister, onBroken }: Props) {
+export function PokemonModel({ pokemon, selected, reducedMotion, onSelect, onRegister, onBroken, allRefs }: Props) {
   const groupRef = useRef<THREE.Group>(null)
   const [hovered, setHovered] = useState(false)
   const defaults = POKEMON_MODEL_DEFAULTS[pokemon.id]
@@ -26,7 +27,7 @@ export function PokemonModel({ pokemon, selected, reducedMotion, onSelect, onReg
   // GLB (ver NormalizedPokemonModel) cada vez que cambia hover/selección.
   const config = useMemo(() => ({ ...defaults, ...pokemon.model }), [defaults, pokemon])
 
-  useRandomSwimming(groupRef, pokemon, selected, reducedMotion)
+  useRandomSwimming(groupRef, pokemon, selected, reducedMotion, allRefs)
 
   useEffect(() => {
     onRegister(pokemon.id, groupRef)

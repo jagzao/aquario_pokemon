@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { PokemonData } from '../types/pokemon'
-import { AQUARIUM_BOUNDS, FLOOR_Y } from '../data/pokemon'
+import { AQUARIUM_BOUNDS, FLOOR_Y, POKEMON_LIST } from '../data/pokemon'
 import { pushOutOfTunnelXZ } from '../behaviors/tunnelPath'
 import { movementRotation } from '../utils/movementOrientation'
 
@@ -36,6 +36,77 @@ function dynamicMargin(pokemon: PokemonData): number {
  */
 function axisMargin(pokemon: PokemonData, axisIndex: 0 | 1 | 2): number {
   return dynamicMargin(pokemon) + Math.abs(pokemon.model.centerOffset[axisIndex])
+}
+
+/**
+ * Radio de colisión entre Pokémon: la bounding sphere real del modelo (sin el
+ * colchón +0.3 de `dynamicMargin`, pensado para paredes, no para otro Pokémon
+ * móvil). Sumar el radio de A y B alcanza para que sus bounding spheres no se
+ * solapen — no hace falta más margen entre dos criaturas.
+ */
+function collisionRadius(pokemon: PokemonData): number {
+  return pokemon.model.targetSize * (Math.sqrt(3) / 2)
+}
+
+// Tabla estática id → radio de colisión: los otros Pokémon sólo exponen su
+// group.position vía `allRefs` (no su PokemonData completo), así que el radio
+// de cada uno se resuelve una sola vez contra el roster completo.
+const COLLISION_RADIUS_BY_ID = new Map(POKEMON_LIST.map((p) => [p.id, collisionRadius(p)]))
+
+const tmpSeparation = new THREE.Vector3()
+// Varios vecinos solapados a la vez (ej. Gyarados entre Lapras y Vaporeon) necesitan
+// más de una pasada para resolverse: corregir contra el primero puede meter al grupo
+// dentro del radio del segundo. Iterar converge sin necesitar coordinación entre
+// Pokémon (cada uno corre su propio useFrame, ninguno conoce el plan del otro).
+const SEPARATION_ITERATIONS = 4
+
+/**
+ * Empuja `group` fuera de cualquier otro Pokémon cuya bounding sphere se
+ * solape con la propia. Sin esto, dos lazos de nado independientes (cada uno
+ * ajeno a la posición del otro) podían cruzarse y las mallas se atravesaban
+ * ("fantasmas"). Corrección repartida a la mitad porque el otro Pokémon
+ * ejecuta la misma lógica en su propio frame y también se aparta.
+ *
+ * Reclampea a `bounds` (piso/techo/paredes seguros de ESTE Pokémon, ya
+ * angostados por su propio margen de tamaño en `buildLoopCurve`) dentro de
+ * cada iteración, no solo al final: para cuerpos grandes (Gyarados) cuyo
+ * margen de tamaño ya colapsa su rango vertical propio a un solo valor
+ * (`shrinkRange` devuelve min==max), empujar en Y sin reclampear enseguida
+ * desperdicia iteraciones en una corrección que igual se va a descartar —
+ * y si el clamp de Y solo corriera una vez al final (fuera del loop), cada
+ * push en Y quedaría "guardado" varias iteraciones antes de descartarse,
+ * dejando menos margen de iteración real para resolver por X/Z (que si
+ * tienen margen). Reclampear en cada paso fuerza a que el presupuesto de
+ * iteraciones se gaste en los ejes que sí tienen margen disponible.
+ */
+function separateFromOthers(
+  group: THREE.Group,
+  ownId: string,
+  ownRadius: number,
+  bounds: LoopBounds,
+  allRefs: React.RefObject<Map<string, React.RefObject<THREE.Group | null>>>,
+): void {
+  for (let iter = 0; iter < SEPARATION_ITERATIONS; iter++) {
+    let anyCorrection = false
+    for (const [otherId, otherRef] of allRefs.current) {
+      if (otherId === ownId) continue
+      const otherGroup = otherRef.current
+      if (!otherGroup) continue
+      const otherRadius = COLLISION_RADIUS_BY_ID.get(otherId) ?? 0
+      const minDist = ownRadius + otherRadius
+      tmpSeparation.subVectors(group.position, otherGroup.position)
+      const dist = tmpSeparation.length()
+      if (dist > 0.001 && dist < minDist) {
+        tmpSeparation.multiplyScalar(((minDist - dist) / dist) * 0.5)
+        group.position.add(tmpSeparation)
+        anyCorrection = true
+      }
+    }
+    if (!anyCorrection) break
+    group.position.x = THREE.MathUtils.clamp(group.position.x, bounds.minX, bounds.maxX)
+    group.position.y = THREE.MathUtils.clamp(group.position.y, bounds.minY, bounds.maxY)
+    group.position.z = THREE.MathUtils.clamp(group.position.z, bounds.minZ, bounds.maxZ)
+  }
 }
 
 /** Aplica el margen a un rango [min, max]; si se invierte, colapsa al punto medio original. */
@@ -124,6 +195,7 @@ export function useRandomSwimming(
   pokemon: PokemonData,
   selected: boolean,
   reducedMotion: boolean,
+  allRefs: React.RefObject<Map<string, React.RefObject<THREE.Group | null>>>,
 ) {
   const stateRef = useRef<{
     waitUntil: number
@@ -191,6 +263,9 @@ export function useRandomSwimming(
       b.minY,
       b.maxY,
     )
+
+    // Separación entre Pokémon: ningún lazo de nado conoce a los demás por sí solo.
+    separateFromOthers(group, pokemon.id, collisionRadius(pokemon), b, allRefs)
 
     // Exclusión del túnel para todos los Pokémon: nada dentro del corredor horizontal.
     pushOutOfTunnelXZ(group.position, dynamicMargin(pokemon))

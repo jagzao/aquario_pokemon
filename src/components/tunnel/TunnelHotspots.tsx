@@ -21,7 +21,7 @@ export const HOTSPOTS: Hotspot[] = [
     id: 'coral',
     title: 'Jardín de coral',
     text: 'Los corales son animales coloniales. Crecen apenas unos milímetros al año y albergan cerca de una cuarta parte de la vida marina.',
-    position: [2.9, -1.85, 1.1],
+    position: [2.9, -1.85, 1.2],
   },
   {
     id: 'superficie',
@@ -33,7 +33,7 @@ export const HOTSPOTS: Hotspot[] = [
     id: 'profundidad',
     title: 'Zona profunda',
     text: 'Al descender, la luz roja desaparece primero; por eso las zonas profundas se ven azules y frías.',
-    position: [5.0, -1.9, -2.3],
+    position: [5.0, -1.9, 1.8],
   },
 ]
 

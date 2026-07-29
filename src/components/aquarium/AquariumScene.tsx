@@ -122,6 +122,7 @@ export function AquariumScene({
           onSelect={onSelect}
           onRegister={handleRegister}
           onBroken={onModelBroken}
+          allRefs={pokemonRefs}
         />
       ))}
 

@@ -13,14 +13,20 @@ export const TUNNEL_CENTER_Y = TUNNEL_FLOOR_Y + TUNNEL_HEIGHT * 0.45
 /** Radio de la cápsula que envuelve el túnel completo. */
 export const TUNNEL_CLEAR_RADIUS = 1.4
 
+// ponytail: antes zigzagueaba en Z en cada punto de control (5 cambios de sentido),
+// lo que además de verse anguloso en las esquinas obligaba a la exclusión del túnel
+// a resolver tramos casi paralelos y cercanos entre sí (ver
+// .agents/memory/bugs/tunnel-glass-serpentine-clip.md). Una "S" con Z monótona
+// (sin inversión de sentido, solo cambio de curvatura) se ve más suave y no
+// genera ese conflicto geométrico.
 export const TUNNEL_CURVE = new THREE.CatmullRomCurve3(
   [
-    new THREE.Vector3(-5.2, TUNNEL_FLOOR_Y, -2.8),
-    new THREE.Vector3(-2.8, TUNNEL_FLOOR_Y, 2.8),
-    new THREE.Vector3(-0.4, TUNNEL_FLOOR_Y, -2.4),
-    new THREE.Vector3(2.2, TUNNEL_FLOOR_Y, 2.6),
-    new THREE.Vector3(4.8, TUNNEL_FLOOR_Y, -2.0),
-    new THREE.Vector3(5.8, TUNNEL_FLOOR_Y, 2.4),
+    new THREE.Vector3(-5.2, TUNNEL_FLOOR_Y, -3.0),
+    new THREE.Vector3(-2.8, TUNNEL_FLOOR_Y, -2.75),
+    new THREE.Vector3(-0.4, TUNNEL_FLOOR_Y, -1.4),
+    new THREE.Vector3(2.2, TUNNEL_FLOOR_Y, 1.75),
+    new THREE.Vector3(4.8, TUNNEL_FLOOR_Y, 2.85),
+    new THREE.Vector3(5.8, TUNNEL_FLOOR_Y, 2.95),
   ],
   false,
   'centripetal',
