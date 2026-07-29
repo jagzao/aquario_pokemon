@@ -7,20 +7,20 @@ export const TUNNEL_HALF_WIDTH = 1.0
 export const TUNNEL_WALL_HEIGHT = 0.7
 export const TUNNEL_ARCH_RADIUS = 1.0
 export const TUNNEL_HEIGHT = TUNNEL_WALL_HEIGHT + TUNNEL_ARCH_RADIUS
-export const EYE_HEIGHT = 1.32
+export const EYE_HEIGHT = 0.62
 /** Altura del eje de la cápsula de exclusión (centro vertical del túnel). */
 export const TUNNEL_CENTER_Y = TUNNEL_FLOOR_Y + TUNNEL_HEIGHT * 0.45
 /** Radio de la cápsula que envuelve el túnel completo. */
-export const TUNNEL_CLEAR_RADIUS = 1.3
+export const TUNNEL_CLEAR_RADIUS = 1.4
 
 export const TUNNEL_CURVE = new THREE.CatmullRomCurve3(
   [
-    new THREE.Vector3(-6.3, TUNNEL_FLOOR_Y, 0.8),
-    new THREE.Vector3(-3.6, TUNNEL_FLOOR_Y, -0.5),
-    new THREE.Vector3(-0.8, TUNNEL_FLOOR_Y, 0.9),
-    new THREE.Vector3(2.0, TUNNEL_FLOOR_Y, -0.9),
-    new THREE.Vector3(4.6, TUNNEL_FLOOR_Y, -0.2),
-    new THREE.Vector3(6.2, TUNNEL_FLOOR_Y, 1.0),
+    new THREE.Vector3(-5.2, TUNNEL_FLOOR_Y, -2.8),
+    new THREE.Vector3(-2.8, TUNNEL_FLOOR_Y, 2.8),
+    new THREE.Vector3(-0.4, TUNNEL_FLOOR_Y, -2.4),
+    new THREE.Vector3(2.2, TUNNEL_FLOOR_Y, 2.6),
+    new THREE.Vector3(4.8, TUNNEL_FLOOR_Y, -2.0),
+    new THREE.Vector3(5.8, TUNNEL_FLOOR_Y, 2.4),
   ],
   false,
   'centripetal',
@@ -63,17 +63,54 @@ export function distanceToTunnel(pos: THREE.Vector3): number {
   return closestAxisPoint(pos, tmpAxis) - TUNNEL_CLEAR_RADIUS
 }
 
+/**
+ * Máximo de correcciones radiales por llamada. El túnel es una curva serpenteante
+ * (zigzaguea en Z): una única extrusión radial desde el punto-eje más cercano puede
+ * dejar la posición corregida más cerca de OTRO tramo de la misma curva (el "eje
+ * más cercano" cambia tras moverse). Relajación iterativa: cada vuelta vuelve a
+ * buscar el eje más cercano a la posición ya corregida hasta converger por debajo
+ * del margen o agotar el límite. Convergencia empírica ~1e-3 en ~20 iteraciones.
+ */
+const MAX_PUSH_ITERATIONS = 24
+
 /** Empuja `pos` radialmente fuera de la cápsula del túnel si está demasiado cerca. */
 export function pushOutOfTunnel(pos: THREE.Vector3, margin: number): void {
-  const dist = closestAxisPoint(pos, tmpAxis)
   const minDist = TUNNEL_CLEAR_RADIUS + margin
-  if (dist >= minDist) return
-  if (dist < 0.001) {
-    pos.copy(tmpAxis).add(new THREE.Vector3(0, minDist, 0))
-    return
+  for (let i = 0; i < MAX_PUSH_ITERATIONS; i++) {
+    const dist = closestAxisPoint(pos, tmpAxis)
+    if (dist >= minDist) return
+    if (dist < 0.001) {
+      pos.copy(tmpAxis).add(new THREE.Vector3(0, minDist, 0))
+      continue
+    }
+    tmpPt.subVectors(pos, tmpAxis).multiplyScalar(minDist / dist)
+    pos.copy(tmpAxis).add(tmpPt)
   }
-  tmpPt.subVectors(pos, tmpAxis).multiplyScalar(minDist / dist)
-  pos.copy(tmpAxis).add(tmpPt)
+}
+
+const tmpAxisXZ = new THREE.Vector3()
+const tmpPtXZ = new THREE.Vector3()
+
+/** Empuja `pos` fuera del túnel solo en el plano horizontal (XZ), sin alterar Y.
+ * ponytail: el túnel es un corredor horizontal; la mayoría de Pokémon y decoración
+ * nada/pasa por los costados. Evita que criaturas de fondo sean empujadas fuera
+ * del acuario cuando el túnel pasa por encima de ellas.
+ */
+export function pushOutOfTunnelXZ(pos: THREE.Vector3, margin: number): void {
+  const minDist = TUNNEL_CLEAR_RADIUS + margin
+  for (let i = 0; i < MAX_PUSH_ITERATIONS; i++) {
+    const dist = closestAxisPoint(pos, tmpAxisXZ)
+    if (dist >= minDist) return
+    if (dist < 0.001) {
+      pos.x = tmpAxisXZ.x + minDist
+      pos.z = tmpAxisXZ.z
+      continue
+    }
+    const factor = minDist / dist
+    tmpPtXZ.set(pos.x - tmpAxisXZ.x, 0, pos.z - tmpAxisXZ.z).multiplyScalar(factor)
+    pos.x = tmpAxisXZ.x + tmpPtXZ.x
+    pos.z = tmpAxisXZ.z + tmpPtXZ.z
+  }
 }
 
 const probe = new THREE.Vector3()
@@ -88,9 +125,11 @@ export function pushBodyOutOfTunnel(group: THREE.Group, halfLength: number, marg
   const minDist = TUNNEL_CLEAR_RADIUS + margin
   group.getWorldDirection(fwd)
   for (const s of [-1, 1]) {
-    probe.copy(group.position).addScaledVector(fwd, halfLength * s)
-    const dist = closestAxisPoint(probe, tmpAxis)
-    if (dist < minDist && dist > 0.001) {
+    for (let i = 0; i < MAX_PUSH_ITERATIONS; i++) {
+      probe.copy(group.position).addScaledVector(fwd, halfLength * s)
+      const dist = closestAxisPoint(probe, tmpAxis)
+      if (dist >= minDist) break
+      if (dist <= 0.001) break
       tmpPt.subVectors(probe, tmpAxis).multiplyScalar((minDist - dist) / dist)
       group.position.add(tmpPt)
     }

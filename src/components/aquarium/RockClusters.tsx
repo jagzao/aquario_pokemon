@@ -1,6 +1,7 @@
 import { useMemo, useRef, useLayoutEffect } from 'react'
 import * as THREE from 'three'
 import { FLOOR_Y } from '../../data/pokemon'
+import { pushOutOfTunnelXZ } from '../../behaviors/tunnelPath'
 
 const CLUSTERS: { x: number; z: number; count: number; scale: number; hue: number }[] = [
   { x: -4.2, z: -2.4, count: 5, scale: 0.8, hue: 0 },
@@ -33,15 +34,20 @@ export function RockClusters() {
       for (let i = 0; i < cluster.count; i++) {
         const angle = (i / cluster.count) * Math.PI * 2 + cluster.hue * 0.01
         const radius = 0.2 + Math.sin(i * 3.1) * 0.25
-        const x = cluster.x + Math.cos(angle) * radius
-        const z = cluster.z + Math.sin(angle) * radius
-        const y = FLOOR_Y + 0.15 + (i % 2) * 0.25 * cluster.scale
-        const s = (0.35 + rand() * 0.35) * cluster.scale
-        dummy.position.set(x, y, z)
-        dummy.scale.set(s * (0.8 + rand() * 0.5), s * (0.6 + rand() * 0.6), s * (0.9 + rand() * 0.4))
-        dummy.rotation.set(rand() * Math.PI, rand() * Math.PI, rand() * Math.PI)
-        dummy.updateMatrix()
-        out.push({ matrix: dummy.matrix.clone(), color: base.clone().offsetHSL(0, 0, (rand() - 0.5) * 0.12) })
+      let x = cluster.x + Math.cos(angle) * radius
+      let z = cluster.z + Math.sin(angle) * radius
+      const pos = new THREE.Vector3(x, FLOOR_Y, z)
+      pushOutOfTunnelXZ(pos, 0.45)
+      x = pos.x
+      z = pos.z
+      const y = FLOOR_Y + 0.15 + (i % 2) * 0.25 * cluster.scale
+      const s = (0.35 + rand() * 0.35) * cluster.scale
+      dummy.position.set(x, y, z)
+      dummy.scale.set(s * (0.8 + rand() * 0.5), s * (0.6 + rand() * 0.6), s * (0.9 + rand() * 0.4))
+      dummy.rotation.set(rand() * Math.PI, rand() * Math.PI, rand() * Math.PI)
+      dummy.updateMatrix()
+      out.push({ matrix: dummy.matrix.clone(), color: base.clone().offsetHSL(0, 0, (rand() - 0.5) * 0.12) })
+
       }
     })
     return out

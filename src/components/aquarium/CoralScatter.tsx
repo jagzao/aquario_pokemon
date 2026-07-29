@@ -1,6 +1,7 @@
 import { useMemo, useRef, useLayoutEffect } from 'react'
 import * as THREE from 'three'
 import { AQUARIUM_BOUNDS, FLOOR_Y } from '../../data/pokemon'
+import { pushOutOfTunnelXZ } from '../../behaviors/tunnelPath'
 function mulberry32(seed: number) {
   return function () {
     let t = (seed += 0x6d2b79f5)
@@ -28,7 +29,9 @@ function buildInstances(count: number, seedOffset: number): Instance[] {
     const z = THREE.MathUtils.clamp(cz + (rz * 2 - 1) * 2.0, -AQUARIUM_BOUNDS.z + 0.8, AQUARIUM_BOUNDS.z - 0.8)
     const s = 0.25 + rx * 0.3
     const obj = new THREE.Object3D()
-    obj.position.set(x, FLOOR_Y + s * 0.35, z)
+    const pos = new THREE.Vector3(x, FLOOR_Y + s * 0.35, z)
+    pushOutOfTunnelXZ(pos, 0.4)
+    obj.position.copy(pos)
     obj.scale.setScalar(s)
     obj.rotation.set(rand() * 0.2, rx * Math.PI * 2, rand() * 0.15)
     obj.updateMatrix()

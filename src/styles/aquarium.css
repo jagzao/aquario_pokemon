@@ -423,24 +423,23 @@
 
 .tour-controls {
   position: fixed;
-  left: 50%;
-  bottom: calc(0.9rem + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%);
+  top: calc(4.6rem + env(safe-area-inset-top, 0px));
+  right: 1rem;
   z-index: 30;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-end;
   gap: 0.45rem;
   pointer-events: none;
 }
 
 .tour-controls-row,
 .subrow {
-  display: flex;
+  display: inline-flex;
   gap: 0.4rem;
   flex-wrap: wrap;
   justify-content: center;
-  pointer-events: auto;
+  pointer-events: none;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -486,20 +485,82 @@
 }
 
 .tour-end {
-  position: absolute;
+  position: fixed;
   left: 50%;
   top: 40%;
   transform: translate(-50%, -50%);
-  z-index: 25;
+  z-index: 45;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.7rem;
   background: var(--surface-strong);
   border: 1px solid var(--border);
-  border-radius: 1rem;
-  padding: 1.2rem 1.8rem;
+  border-radius: 1.5rem;
+  padding: 1.6rem 2.4rem;
   text-align: center;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+}
+
+.tour-end-logo {
+  display: flex;
+  align-items: baseline;
+  gap: 0.15rem;
+  line-height: 1;
+}
+
+.tour-end-zo {
+  font-size: 2.4rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--primary);
+}
+
+.tour-end-systems {
+  font-size: 1.6rem;
+  font-weight: 300;
+  letter-spacing: 0.02em;
+  color: var(--text);
+}
+
+.tour-end-logo-img {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  border-radius: 50%;
+}
+
+.tour-end-text {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 0;
+}
+
+.tunnel-floor-sign {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  width: 340px;
+  padding: 0.9rem 1.2rem;
+  text-align: center;
+  background: rgba(5, 22, 39, 0.55);
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  backdrop-filter: blur(2px);
+}
+
+.tunnel-floor-sign p {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: var(--text);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+.tunnel-floor-sign p:first-child {
+  font-weight: 700;
+  color: var(--primary);
 }
 
 .joystick {

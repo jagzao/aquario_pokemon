@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { PokemonData } from '../types/pokemon'
 import { AQUARIUM_BOUNDS, FLOOR_Y } from '../data/pokemon'
+import { pushOutOfTunnelXZ } from '../behaviors/tunnelPath'
 import { movementRotation } from '../utils/movementOrientation'
 
 const MOVEMENT_START_DELAY = 1.7 // segundos de quietud inicial
@@ -190,5 +191,10 @@ export function useRandomSwimming(
       b.minY,
       b.maxY,
     )
+
+    // Exclusión del túnel para todos los Pokémon: nada dentro del corredor horizontal.
+    pushOutOfTunnelXZ(group.position, dynamicMargin(pokemon))
+    group.position.x = THREE.MathUtils.clamp(group.position.x, b.minX, b.maxX)
+    group.position.z = THREE.MathUtils.clamp(group.position.z, b.minZ, b.maxZ)
   })
 }

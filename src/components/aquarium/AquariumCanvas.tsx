@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { POKEMON_LIST } from '../../data/pokemon'
 import type { Quality } from '../../hooks/useResponsiveQuality'
 import type { PokemonAvailability } from '../../types/pokemon'
+import type { TunnelMode } from '../../behaviors/worldState'
 import { AquariumScene } from './AquariumScene'
 import { LoadingExperience } from './LoadingExperience'
 
@@ -17,9 +18,34 @@ type Props = {
   onDeselect: () => void
   availability: Record<string, PokemonAvailability>
   onModelBroken: (id: string) => void
+  mode: TunnelMode
+  paused: boolean
+  tourRestartKey: number
+  followId: string | null
+  onTourEnd: () => void
+  onOpenHotspot: (id: string) => void
+  onGlassTouch: (point: [number, number, number]) => void
+  feed: { point: [number, number, number]; key: number } | null
+  ripple: { point: [number, number, number]; key: number } | null
 }
 
-export function AquariumCanvas({ quality, selectedId, onSelect, onDeselect, availability, onModelBroken }: Props) {
+export function AquariumCanvas({
+  quality,
+  selectedId,
+  onSelect,
+  onDeselect,
+  availability,
+  onModelBroken,
+  mode,
+  paused,
+  tourRestartKey,
+  followId,
+  onTourEnd,
+  onOpenHotspot,
+  onGlassTouch,
+  feed,
+  ripple,
+}: Props) {
   return (
     <Canvas
       frameloop="always"
@@ -32,7 +58,7 @@ export function AquariumCanvas({ quality, selectedId, onSelect, onDeselect, avai
         outputColorSpace: THREE.SRGBColorSpace,
       }}
       shadows="soft"
-      camera={{ position: [0, 1.2, 12], fov: 55, near: 0.1, far: 60 }}
+      camera={{ position: [-6, -0.4, 0.8], fov: 65, near: 0.1, far: 60 }}
       onPointerMissed={onDeselect}
       onCreated={(state) => {
         // Expone la escena para inspección en tests e2e (Playwright); sin costo en runtime.
@@ -49,12 +75,6 @@ export function AquariumCanvas({ quality, selectedId, onSelect, onDeselect, avai
           const box = new THREE.Box3().setFromObject(obj)
           return { min: box.min.toArray(), max: box.max.toArray() }
         }
-        // Simula un click real (usado por tests e2e): encuentra un pixel de
-        // pantalla que resuelve sobre `id` vía raycast y despacha el evento de
-        // puntero sobre ese pixel en el mismo tick — nada de round-trip
-        // Node↔navegador entre "verificar" y "clickear", que es lo que dejaba a
-        // otra criatura grande (ej. Gyarados) colarse en el pixel objetivo
-        // mientras nadaba por delante.
         w.__clickPokemon = (id) => {
           const obj = state.scene.getObjectByName(id)
           if (!obj) return false
@@ -62,10 +82,6 @@ export function AquariumCanvas({ quality, selectedId, onSelect, onDeselect, avai
           const { width, height } = state.size
           const raycaster = new THREE.Raycaster()
 
-          // El centro geométrico del AABB no siempre cae sobre la malla (formas
-          // no convexas, ej. un pato con el cuello/cola fuera del cuerpo pueden
-          // dejarlo en espacio vacío). Se prueba una grilla de puntos dentro del
-          // rectángulo 2D proyectado, del centro hacia afuera.
           const corners: THREE.Vector3[] = []
           for (const x of [box.min.x, box.max.x]) {
             for (const y of [box.min.y, box.max.y]) {
@@ -88,10 +104,6 @@ export function AquariumCanvas({ quality, selectedId, onSelect, onDeselect, avai
             return node !== null
           }
 
-          // Grilla más fina que antes: con Pokémon muy chicos (targetSize
-          // reducido a propósito) el AABB proyectado es minúsculo y una
-          // grilla rala tiene baja probabilidad de caer sobre la malla real
-          // en cualquier frame dado.
           const steps = [0, 0.15, -0.15, 0.3, -0.3, 0.45, -0.45]
           for (const fy of steps) {
             for (const fx of steps) {
@@ -133,6 +145,15 @@ export function AquariumCanvas({ quality, selectedId, onSelect, onDeselect, avai
           onSelect={onSelect}
           availability={availability}
           onModelBroken={onModelBroken}
+          mode={mode}
+          paused={paused}
+          tourRestartKey={tourRestartKey}
+          followId={followId}
+          onTourEnd={onTourEnd}
+          onOpenHotspot={onOpenHotspot}
+          onGlassTouch={onGlassTouch}
+          feed={feed}
+          ripple={ripple}
         />
       </Suspense>
     </Canvas>

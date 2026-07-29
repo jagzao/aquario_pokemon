@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import type { EnvironmentAsset } from '../../data/environmentAssets'
+import { pushOutOfTunnelXZ } from '../../behaviors/tunnelPath'
 
 export function EnvironmentAssetModel({ asset }: { asset: EnvironmentAsset }) {
   const { scene } = useGLTF(asset.path)
@@ -10,7 +11,9 @@ export function EnvironmentAssetModel({ asset }: { asset: EnvironmentAsset }) {
     // ponytail: cloned scene shares geometry/material with cached GLTF; safe for static env assets.
     c.scale.setScalar(asset.scale)
     c.rotation.set(...asset.rotation)
-    c.position.set(...asset.position)
+    const pos = new THREE.Vector3(...asset.position)
+    pushOutOfTunnelXZ(pos, 0.6)
+    c.position.copy(pos)
     c.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         child.castShadow = false

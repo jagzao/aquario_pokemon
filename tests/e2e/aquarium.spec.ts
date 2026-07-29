@@ -4,7 +4,7 @@ test('carga el acuario con canvas WebGL', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Acuario Virtual' })).toBeVisible()
   await expect(page.locator('canvas')).toBeVisible()
-  await expect(page.getByText('Toca una criatura para explorar')).toBeVisible()
+  await expect(page.getByText('Arrastra para mirar alrededor mientras recorres el túnel')).toBeVisible()
 })
 
 for (const name of ['Squirtle', 'Psyduck', 'Gyarados']) {

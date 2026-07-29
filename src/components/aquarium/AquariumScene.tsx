@@ -1,8 +1,8 @@
 import { useRef } from 'react'
-import { OrbitControls } from '@react-three/drei'
 import { POKEMON_LIST } from '../../data/pokemon'
 import type { Quality } from '../../hooks/useResponsiveQuality'
 import type { PokemonAvailability } from '../../types/pokemon'
+import type { TunnelMode } from '../../behaviors/worldState'
 import { PokemonModel } from '../pokemon/PokemonModel'
 import { SandFloor } from './SandFloor'
 import { RockClusters } from './RockClusters'
@@ -14,8 +14,12 @@ import { BubbleParticles } from './BubbleParticles'
 import { WaterSurface } from './WaterSurface'
 import { AquariumBounds } from './AquariumBounds'
 import { UnderwaterBackdrop } from './UnderwaterBackdrop'
-import { CameraRig } from './CameraRig'
 import { EnvironmentModels } from './EnvironmentModels'
+import { AquariumTunnel } from '../tunnel/AquariumTunnel'
+import { TunnelHotspots } from '../tunnel/TunnelHotspots'
+import { TunnelFloorSign } from '../tunnel/TunnelFloorSign'
+import { FoodParticles } from '../tunnel/FoodParticles'
+import { TunnelCameraController } from '../tunnel/TunnelCameraController'
 import type * as THREE from 'three'
 
 type Props = {
@@ -24,9 +28,33 @@ type Props = {
   onSelect: (id: string) => void
   availability: Record<string, PokemonAvailability>
   onModelBroken: (id: string) => void
+  mode: TunnelMode
+  paused: boolean
+  tourRestartKey: number
+  followId: string | null
+  onTourEnd: () => void
+  onOpenHotspot: (id: string) => void
+  onGlassTouch: (point: [number, number, number]) => void
+  feed: { point: [number, number, number]; key: number } | null
+  ripple: { point: [number, number, number]; key: number } | null
 }
 
-export function AquariumScene({ quality, selectedId, onSelect, availability, onModelBroken }: Props) {
+export function AquariumScene({
+  quality,
+  selectedId,
+  onSelect,
+  availability,
+  onModelBroken,
+  mode,
+  paused,
+  tourRestartKey,
+  followId,
+  onTourEnd,
+  onOpenHotspot,
+  onGlassTouch,
+  feed,
+  ripple,
+}: Props) {
   const pokemonRefs = useRef<Map<string, React.RefObject<THREE.Group | null>>>(new Map())
 
   const handleRegister = (id: string, ref: React.RefObject<THREE.Group | null>) => {
@@ -36,8 +64,8 @@ export function AquariumScene({ quality, selectedId, onSelect, availability, onM
   return (
     <>
       <color attach="background" args={['#03152b']} />
-      {/* Fog más cercano + tono azul medio: genera gradiente de profundidad natural. */}
-      <fog attach="fog" args={['#0a3a66', 7, 30]} />
+      {/* Fog denso: fondo de pecera gigante, gradiente de profundidad. */}
+      <fog attach="fog" args={['#0a3a66', 6, 26]} />
 
       {/* Cielo submarino: hemi brillante + dir desde arriba con sombras suaves. */}
       <hemisphereLight color="#bfe9ff" groundColor="#0a1f3a" intensity={1.1} />
@@ -75,6 +103,16 @@ export function AquariumScene({ quality, selectedId, onSelect, availability, onM
       <BubbleParticles count={quality.bubbleCount} reducedMotion={quality.reducedMotion} />
       <AquariumBounds />
 
+      <AquariumTunnel
+        isMobile={quality.isMobile}
+        reducedMotion={quality.reducedMotion}
+        ripple={ripple}
+        onGlassTouch={onGlassTouch}
+      />
+      <TunnelHotspots onOpen={onOpenHotspot} reducedMotion={quality.reducedMotion} />
+      <TunnelFloorSign />
+      <FoodParticles feed={feed} />
+
       {POKEMON_LIST.filter((p) => availability[p.id] === 'ready').map((p) => (
         <PokemonModel
           key={p.id}
@@ -87,20 +125,14 @@ export function AquariumScene({ quality, selectedId, onSelect, availability, onM
         />
       ))}
 
-      <CameraRig selectedId={selectedId} reducedMotion={quality.reducedMotion} pokemonRefs={pokemonRefs} />
-
-      <OrbitControls
-        makeDefault
-        enablePan={false}
-        minDistance={7}
-        maxDistance={17}
-        minPolarAngle={Math.PI / 3}
-        maxPolarAngle={Math.PI / 1.85}
-        minAzimuthAngle={-Math.PI / 2.5}
-        maxAzimuthAngle={Math.PI / 2.5}
-        target={[0, 0, 0]}
-        enableDamping
-        dampingFactor={0.04}
+      <TunnelCameraController
+        mode={mode}
+        paused={paused}
+        followId={followId}
+        restartKey={tourRestartKey}
+        reducedMotion={quality.reducedMotion}
+        pokemonRefs={pokemonRefs}
+        onTourEnd={onTourEnd}
       />
     </>
   )

@@ -2,6 +2,7 @@ import { useMemo, useRef, useLayoutEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { AQUARIUM_BOUNDS, FLOOR_Y } from '../../data/pokemon'
+import { pushOutOfTunnelXZ } from '../../behaviors/tunnelPath'
 
 const GEO = new THREE.PlaneGeometry(AQUARIUM_BOUNDS.x * 4.5, AQUARIUM_BOUNDS.z * 4.5, 80, 60)
 const positions = GEO.attributes.position as THREE.BufferAttribute
@@ -34,8 +35,12 @@ const STONES = Array.from({ length: 36 }, (_, i) => {
   const rand = mulberry32(i * 127 + 31)
   const rx = rand()
   const rz = rand()
-  const x = (rx * 2 - 1) * (AQUARIUM_BOUNDS.x - 0.6)
-  const z = (rz * 2 - 1) * (AQUARIUM_BOUNDS.z - 0.5)
+  let x = (rx * 2 - 1) * (AQUARIUM_BOUNDS.x - 0.6)
+  let z = (rz * 2 - 1) * (AQUARIUM_BOUNDS.z - 0.5)
+  const pos = new THREE.Vector3(x, FLOOR_Y, z)
+  pushOutOfTunnelXZ(pos, 0.35)
+  x = pos.x
+  z = pos.z
   const s = 0.12 + rx * 0.18
   return { x, y: FLOOR_Y - 0.02 + rx * 0.03, z, s, rot: rx * Math.PI }
 })

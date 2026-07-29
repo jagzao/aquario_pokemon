@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { FLOOR_Y } from '../../data/pokemon'
+import { pushOutOfTunnelXZ } from '../../behaviors/tunnelPath'
 
 const PATCHES = [
   { x: -4.2, z: 0.2, count: 7, tall: 0.75, color: '#0f5c4e' },
@@ -38,8 +39,12 @@ export function SeaPlants({ density }: { density: number }) {
       for (let i = 0; i < count; i++) {
         const rx = rand()
         const rz = rand()
-        const x = patch.x + (rx * 2 - 1) * 0.9
-        const z = patch.z + (rz * 2 - 1) * 0.7
+        let x = patch.x + (rx * 2 - 1) * 0.9
+        let z = patch.z + (rz * 2 - 1) * 0.7
+        const pos = new THREE.Vector3(x, FLOOR_Y, z)
+        pushOutOfTunnelXZ(pos, 0.4)
+        x = pos.x
+        z = pos.z
         const height = patch.tall * (0.7 + rx * 0.5)
         const lean = (rz - 0.5) * 0.6
         dummy.position.set(x, FLOOR_Y + height * 0.5, z)
