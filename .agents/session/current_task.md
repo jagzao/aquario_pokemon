@@ -1,304 +1,379 @@
-# Spec: aquarium-holographic-followup
+# Spec: aquarium-collision-naturalness
 
 ## 1. Descripción general
 
-Continuación directa de la sesión que rediseñó el HUD 2D y la escena 3D al estilo
-"HUD Holográfico" (cian `#22d3ee` monocromo, paneles con esquinas cortadas,
-scanline, bandas de escaneo en el túnel, grid emissivo en el piso) y arregló 4 bugs
-de producto reportados por el usuario. Ver commits de esa sesión y
-`.agents/memory/bugs/` para el historial completo. Quedaron 6 puntos abiertos,
-verificados por el propio agente que hizo el trabajo (no son suposiciones) — esta
-spec los cierra uno por uno, en orden de prioridad.
+Auditoría visual real (capturas Playwright contra `npm run dev`, no
+suposiciones) hecha después de cerrar `aquarium-holographic-followup.md`.
+Encontró 3 problemas nuevos, no documentados antes, todos con causa raíz
+localizada en código:
 
-Estado ya shippeado en esta rama (`tour`), sin commitear todavía:
-- Fix de teclado (`TunnelCameraController.tsx`), fix de letrero invertido
-  (`TunnelFloorSign.tsx`), colisión anisotrópica para Gyarados/Lapras/Blastoise
-  (`useRandomSwimming.ts`), gating de sombras + tier LOW parcial
-  (`PokemonModel.tsx`, `useResponsiveQuality.ts`), rediseño 3D completo
-  (`AquariumScene.tsx`, `AquariumTunnel.tsx`, `TunnelHotspots.tsx`, partículas/agua),
-  y 3 tests e2e nuevos (`pokemon-collision-overlap`, `pokemon-tunnel-clearance`,
-  `tunnel-explore-keyboard`) — los 3 en verde, desktop y mobile.
+1. **Amontonamiento de Pokémon** ("Seguir a Gyarados" mostró 5-6 cuerpos
+   grandes apretados en una sola esquina del tanque en un mismo instante) —
+   no es (solo) solape de mallas, es un problema de **distribución** de los
+   centros de lazo de nado.
+2. **Pokémon atraviesan decoración estática** (cola de Gyarados metida en el
+   naufragio `wreck-main`) — confirmado en código: `useRandomSwimming.ts`
+   nunca considera rocas/coral/naufragio/cofre, solo túnel y otros Pokémon.
+3. **Vacío negro abrupto al final del recorrido en modo Explorar** — la
+   cámara puede llegar hasta `TOUR_T_MAX` (0.97, casi el final real de
+   `TUNNEL_CURVE`), y ahí el entorno se siente sin terminar: niebla igual al
+   color de fondo (funde a negro puro en vez de a un gradiente de agua),
+   decoración solo a nivel de piso y escasa cerca de ese extremo, nada llena
+   la columna de agua media/alta.
+
+Capturas de evidencia de esta auditoría (agregarlas a `docs/evidence/` al
+cerrar cada ítem, mismo criterio que `tunnel-holographic-desktop.png` etc.):
+`audit-06-mid-lookaround.png` (Pokémon nadando bien orientados, para
+contraste), `audit-08-follow-gyarados-2.png` y `-09` (el amontonamiento +
+clipping contra el naufragio, la evidencia más clara), `audit-04/05`
+(el vacío al final del túnel). No quedaron guardadas en el repo — quien
+retome esto debe re-capturarlas (instrucciones exactas en cada sección).
 
 ## 2. Actores
 
-- **Visitante**: la app debe sentirse terminada, fluida y coherente en el estilo
-  holográfico tanto en desktop como en mobile.
-- **Suite e2e** (`tests/e2e/`, Playwright contra `npm run preview`): guardián de
-  regresión para cada punto cerrado en esta spec.
-- **`.agents/memory/bugs/`**: cualquier hallazgo nuevo con causa raíz confirmada
-  se documenta ahí siguiendo el formato existente (Síntoma / Causa raíz confirmada
-  / Hipótesis descartadas / Fix aplicado / Criterios de validación / Regresión a
-  vigilar) — no lo saltees, es la memoria institucional de este proyecto.
+- **Visitante en modo Explorar**: puede llegar a cualquier `t` entre
+  `TOUR_T_MIN` y `TOUR_T_MAX` — a diferencia del tour guiado, no hay
+  garantía de que el entorno esté "terminado" en todo ese rango.
+- **`useRandomSwimming.ts`**: dueño de toda la física de nado por Pokémon —
+  hoy solo conoce el túnel (`tunnelPath.ts`) y a los demás Pokémon
+  (`allRefs`). No conoce la decoración estática.
+- **`src/data/environmentAssets.ts`**: catálogo de props estáticos
+  (naufragio, cofre, coral, anémona, plantas, reef) — hoy es solo data de
+  render, sin ningún campo de colisión.
+- **`.agents/memory/bugs/pokemon-mutual-collision-passthrough.md`**: el
+  bug ya documentado de solape de mallas — **este spec NO lo reabre**, ataca
+  un problema relacionado pero distinto (distribución, no solape).
 
-## 3. Ítems pendientes (en orden de prioridad)
+## 3. Ítem 1 — Amontonamiento: los Pokémon convergen en la misma zona
 
-### 3.1 — Nado en reversa (sin resolver, requiere verificación visual)
+### Diagnóstico ya hecho
 
-**Contexto ya investigado — no repetir el trabajo:** se midió con 3 metodologías
-numéricas distintas (dot product forward·velocidad sobre el grupo nombrado, sobre
-la malla real, con filtro de tramos rectos) y las 3 fallan: el lag de
-`group.quaternion.slerp(...)` en `useRandomSwimming.ts` (proporcional a
-`1/turnSpeed`, agravado en lazos de curvatura alta) genera un desfase angular
-grande y *legítimo* entre la tangente instantánea de la curva y la orientación
-real del grupo — se validó contra Squirtle (con `rotationOffset` ya calibrado a
-mano en una sesión anterior, asumido correcto) y dio el mismo tipo de "error"
-aparente que las especies sospechosas. **Ninguna medición automática por
-velocidad es confiable acá.** No se aplicó ningún cambio a `pokemon.ts` en la
-sesión anterior — se probó y se revirtió.
+`buildLoopCurve()` (`useRandomSwimming.ts`) calcula el centro del lazo de
+cada Pokémon a partir de su propio `pokemon.model.initialPosition`
+(clampeado a bounds) — **sin ninguna coordinación entre especies**. Mirando
+los 14 `initialPosition` en `pokemon.ts`, están numéricamente repartidos por
+el tanque (X entre -6.3 y 6.3, Z entre -3.8 y 3.9), así que el problema no es
+"todos arrancan en el mismo punto" — es más sutil: combinado con
+`pushOutOfTunnelXZ`/`pushBodyOutOfTunnel` (que empuja a TODOS los Pokémon
+fuera del corredor del túnel, un volumen grande que atraviesa el centro del
+tanque en diagonal) y con `separateFromOthers` (que solo actúa cuando ya hay
+solape real), es plausible que varios lazos terminen orbitando en las mismas
+franjas "libres" cerca del túnel sin que nada los empuje a distribuirse de
+forma pareja por el resto del volumen.
 
-**Plan recomendado:**
-1. Agregar un trail de depuración temporal (solo `import.meta.env.DEV`, mismo
-   patrón que `DevFallbackMarker` en `PokemonModel.tsx`): 8-10 esferas pequeñas
-   que marcan las últimas ~1.5s de `group.position` por Pokémon (buffer circular
-   simple, sin física nueva).
-2. Con `npm run dev` + un script Playwright temporal (ver
-   `.agents/memory/bugs/pokemon-mutual-collision-passthrough.md` para el patrón
-   de scripts descartables en `scripts/`), capturar una screenshot por especie en
-   modo "Seguir" (`TourControls` → Seguir → nombre) tras ~3s, con el trail visible.
-3. **Revisar las capturas con un agente/humano que pueda VER la imagen** (Read
-   sobre el PNG) — la dirección del trail vs. hacia dónde apunta la cara/hocico es
-   obvia a simple vista, a diferencia de cualquier métrica numérica intentada.
-4. Para cada especie confirmada "de cola", corregir su `rotationOffset` en
-   `src/data/pokemon.ts` (sumar `Math.PI` al eje Y es el caso más común, pero
-   verificar — no asumir; ya se vio en la sesión anterior que blastoise NO
-   respondía a un simple flip de 180°, así que puede hacer falta ±90° u otro eje).
-5. Borrar el trail de depuración y el script temporal al cerrar.
-6. Documentar el hallazgo en `.agents/memory/bugs/pokemon-swim-backward.md`
-   siguiendo el formato estándar (ver ejemplos en esa carpeta).
+### Diagnóstico adicional necesario (hacer ANTES de tocar código)
 
-**Test/hardening (no dinámico — la medición en runtime ya se probó inviable):**
-Un test de **regresión de datos**, no de física: bloquea los valores de
-`rotationOffset` una vez calibrados a mano, para que un cambio futuro en
-`pokemon.ts` no los pise sin querer.
+1. Script Playwright temporal (mismo patrón que
+   `pokemon-collision-overlap.spec.ts`): muestrear `__getPokemonWorldBox` de
+   las 14 especies cada ~1s durante ~30s, calcular para cada muestra la
+   distancia al vecino más cercano de cada Pokémon, y graficar/loggear la
+   distribución. Si el promedio de "distancia al vecino más cercano" es
+   consistentemente bajo (mucho menor que lo esperable repartiendo 14
+   cuerpos en un tanque de `AQUARIUM_BOUNDS = {x:7, y:3.2, z:4.5}`), confirma
+   el problema cuantitativamente, no solo por una captura.
+2. Loggear también, por especie, el `center` que calcula `buildLoopCurve()`
+   (agregar un `console.log` temporal o exponerlo vía hook) para ver si
+   varias especies terminan con centros de lazo numéricamente cercanos entre
+   sí pese a tener `initialPosition` distintos (que confirmaría que el
+   push-out del túnel los está agrupando).
+
+### Fix recomendado
+
+**Opción elegida: espaciado determinístico de centros, calculado una sola
+vez a nivel de módulo — no una fuerza continua nueva en el frame loop**
+(mismo criterio de costo/beneficio que ya se usó para el fix de colisión de
+cuerpos grandes: preferir una corrección barata y acotada sobre un sistema
+de fuerzas nuevo).
+
+En `useRandomSwimming.ts` (o un nuevo `src/behaviors/spacing.ts` si se
+prefiere separar la responsabilidad):
 
 ```ts
-// tests/unit/pokemon-orientation.spec.ts (o vitest si se agrega; si no hay
-// runner de unit tests en el repo todavía, un test e2e que solo lee el módulo
-// vía page.evaluate también sirve, sin necesidad de levantar el Canvas)
-test('rotationOffset calibrado a mano no se pisa sin querer', () => {
-  const byId = Object.fromEntries(POKEMON_LIST.map(p => [p.id, p.model.rotationOffset]))
-  expect(byId.squirtle).toEqual([0, Math.PI / 2, 0])
-  expect(byId.psyduck).toEqual([0, -Math.PI / 2, 0])
-  // + una línea por cada especie que se corrija en el paso 4 de arriba
-})
+// Se computa UNA vez a nivel de módulo (no por Pokémon, no por frame):
+// ajusta los centros de lazo de las 14 especies para que ninguna quede a
+// menos de MIN_CENTER_DISTANCE de otra, preservando lo más posible su
+// initialPosition original (algoritmo greedy: procesa en orden de
+// `pokemon.number`, empuja cada centro nuevo lejos de los ya colocados).
+const MIN_CENTER_DISTANCE = 3.2 // ajustar según AQUARIUM_BOUNDS y radiusX típico
+
+function computeSpacedCenters(list: PokemonData[]): Map<string, THREE.Vector3> {
+  const placed: { id: string; pos: THREE.Vector3 }[] = []
+  const result = new Map<string, THREE.Vector3>()
+  for (const p of [...list].sort((a, b) => a.number - b.number)) {
+    const raw = new THREE.Vector3(...p.model.initialPosition)
+    let candidate = raw.clone()
+    // Empuja el candidato lejos de cualquier centro ya colocado que esté
+    // más cerca que MIN_CENTER_DISTANCE — iterativo, mismo patrón que
+    // separateFromOthers pero UNA sola vez, no por frame.
+    for (let iter = 0; iter < 8; iter++) {
+      let moved = false
+      for (const { pos } of placed) {
+        const d = candidate.distanceTo(pos)
+        if (d > 0.001 && d < MIN_CENTER_DISTANCE) {
+          const push = candidate.clone().sub(pos).normalize().multiplyScalar(MIN_CENTER_DISTANCE - d)
+          candidate.add(push)
+          moved = true
+        }
+      }
+      if (!moved) break
+    }
+    placed.push({ id: p.id, pos: candidate })
+    result.set(p.id, candidate)
+  }
+  return result
+}
+
+const SPACED_CENTERS = computeSpacedCenters(POKEMON_LIST) // módulo, una vez
 ```
 
-### 3.2 — Performance: falta medir el resultado real
+En `buildLoopCurve()`, reemplazar el cálculo actual de `center` (basado
+directo en `ip = pokemon.model.initialPosition`) por
+`SPACED_CENTERS.get(pokemon.id) ?? new THREE.Vector3(...ip)`, manteniendo
+igual todo el resto (el clamp a `[minX+halfX*0.25, ...]` sigue aplicando
+sobre el resultado espaciado, para que nunca se salga de los bounds
+propios). **Ojo**: para las especies "caminadoras" (Squirtle, Psyduck,
+Oshawott, Froakie, Manaphy — las que tienen `movement.bounds` angosto en Y
+porque van por la arena), el espaciado debe respetar que su rango de
+movimiento es mucho más chico que el de los nadadores — no forzar un centro
+espaciado que quede fuera de SU bounds angosto; aplicar el clamp de bounds
+propio DESPUÉS del espaciado (como ya está descrito arriba) resuelve esto
+solo si `MIN_CENTER_DISTANCE` no es descabellado comparado con el tamaño de
+esos bounds — verificarlo con el diagnóstico del punto anterior antes de
+fijar el valor final.
 
-Los cambios de la sesión anterior (sombras condicionadas por `targetSize`/
-`isMobile` en `PokemonModel.tsx`, tier `isLowEnd` en `useResponsiveQuality.ts`)
-nunca se midieron con datos reales de frame-time — solo se verificó que
-compilan y no rompen tests existentes.
+### Test / hardening
 
-**Plan:**
-1. Exponer un hook de test liviano en `AquariumCanvas.tsx` (mismo patrón que los
-   6 hooks `__*` ya existentes): un contador de frames + `performance.now()`
-   dentro de un `useFrame` de nivel de escena (o en `onCreated`, con
-   `state.gl.info.render.calls` como bonus para contar draw calls), acumulando un
-   FPS promedio de los últimos ~3s vía `window.__getFrameStats()`.
-2. Nuevo test `tests/e2e/perf-budget.spec.ts`: navega, espera a que cargue,
-   muestrea `__getFrameStats()` ~8s en modo tour y ~8s en modo explorar, en
-   `desktop` y `mobile`. Umbral generoso (para no ser flaky en CI): desktop
-   ≥40fps, mobile ≥22fps — más laxo que los targets de la spec original
-   (`aquarium-tunnel.md`, sección 7: 50-60 desktop / ≥30 mobile) a propósito,
-   porque este test corre en un runner compartido, no hardware dedicado; el
-   objetivo es atrapar una regresión grande (ej. alguien reactiva sombras sin
-   querer), no certificar el target de UX.
-3. Si el mobile no llega al umbral con los efectos nuevos del túnel (rim glow +
-   scan bands + grid), ver ítem 3.3 antes de bajar el umbral del test.
+Nuevo `tests/e2e/pokemon-distribution.spec.ts`: muestrea
+`__getPokemonWorldBox` de las 14 especies varias veces a lo largo de ~20s,
+calcula la distancia al vecino más cercano de cada Pokémon en cada muestra,
+y falla si el promedio general cae por debajo de un umbral mínimo razonable
+(calibrar con datos reales del diagnóstico — no adivinar, mismo criterio ya
+aplicado en toda esta sesión). Complementa a `pokemon-collision-overlap`
+(que mide solape real) sin duplicarlo — este mide "qué tan apretados" están
+aunque no lleguen a solaparse.
 
-### 3.3 — Gatear los efectos 3D nuevos por `isMobile`
+## 4. Ítem 2 — Pokémon atraviesan la decoración estática
 
-`AquariumTunnel.tsx` agregó 3 mallas extra sobre TODA la geometría del túnel
-(rim glow, banda de escaneo con `CanvasTexture` animada, grid emissivo en el
-piso) sin condicionarlas por `isMobile` — justo cuando el resto de la Fase de
-performance fue a recortar costo ahí. Son materiales baratos individualmente
-(`MeshBasicMaterial`, sin lighting), pero son 2 draw calls adicionales de
-geometría completa del túnel con blending aditivo, más una textura animada por
-frame — vale la pena confirmarlo con datos (ítem 3.2) antes de decidir cómo
-recortar, no a ciegas.
+### Diagnóstico ya hecho
 
-**Plan (si 3.2 confirma que hace falta):**
-- Nombrar las 3 mallas nuevas (`rimMesh.name = 'tunnel-rim-glow'`,
-  `scanMesh.name = 'tunnel-scan-band'`, y el mesh del piso ya es único) para
-  poder testearlas.
-- En `AquariumTunnel.tsx`: envolver el rim glow y la banda de escaneo en
-  `{!isMobile && (...)}`; el grid del piso es barato (una sola textura estática,
-  sin animación) — mantenerlo en ambos, o bajarle `emissiveIntensity` en mobile
-  si hace falta.
-- Test: `scene.getObjectByName('tunnel-scan-band')` debe ser `null` en el
-  proyecto `mobile` y no-`null` en `desktop` (un assert simple en un test e2e
-  nuevo o agregado a uno existente).
+Confirmado por grep: `useRandomSwimming.ts` no importa ni referencia
+`environmentAssets.ts` en ningún lado. Los 9 props definidos ahí
+(`wreck-main`, `chest-near-wreck`, `anemone-01`, `coral-small-01`,
+`coral-right-01` ×2 — **ojo, hay un `id` duplicado, `'coral-right-01'`
+aparece 2 veces en el archivo, línea 67 y 138 — corregirlo de paso, es un
+bug de datos aparte, no crítico pero rompe cualquier lookup por id**,
+`coral-small-02`, `plant-foreground-left`, `plant-foreground-right`,
+`reef-right-main`, `reef-right-back`) no tienen ningún campo de colisión ni
+participan en ningún push-out. La captura `audit-08/09-follow-gyarados`
+muestra la cola de Gyarados directamente sobre el naufragio (`wreck-main`,
+posición `[-4.2, -2.55, -2.6]`).
 
-### 3.4 — Verificación visual en mobile + letrero de piso
+### Fix recomendado
 
-El rediseño 3D solo se confirmó con capturas en desktop (1280×800). Nunca se
-vio en viewport mobile (390×844, el que usa la suite e2e), y el fix del letrero
-de piso (`TunnelFloorSign.tsx`, `rotation={[-Math.PI/2, 0, yaw + Math.PI]}`)
-nunca se re-confirmó con una captura propia — se aplicó por el mismo
-razonamiento geométrico que diagnosticó el bug, sin volver a mirarlo aislado.
+1. **`src/data/environmentAssets.ts`**: agregar campo opcional
+   `collisionRadius?: number` al tipo `EnvironmentAsset`, y asignarlo solo a
+   los props grandes/altos donde el clipping se nota (candidatos, por
+   volumen aproximado del modelo × `scale`): `wreck-main`, `chest-near-wreck`,
+   `reef-right-main`, `reef-right-back`. Dejar sin `collisionRadius` (u
+   omitido = sin exclusión) a los props chicos/planos donde un Pokémon
+   pasando cerca no se nota (coral chico, anémona, plantas) — no vale la
+   pena la complejidad ahí. Corregir el `id` duplicado de paso.
+2. **`useRandomSwimming.ts`**: nueva función `pushOutOfDecor(pos, margin)`,
+   mismo patrón exacto que `pushOutOfTunnelXZ` pero iterando sobre una lista
+   de esferas de exclusión estáticas en vez de una curva:
 
-**Plan:**
-1. Script Playwright temporal: cargar la app en viewport mobile, esperar a
-   `t≈0.86` del tour (o hacer seek manual si existe un hook, si no, esperar el
-   tiempo real) y capturar el letrero de piso.
-2. Capturar 2-3 vistas del túnel en mobile (bandas de escaneo, hotspot con
-   anillo ámbar, panel de detalle) — mismo criterio que las capturas de
-   `docs/evidence/` ya existentes en el repo.
-3. Si algo se ve mal (contraste, texto invertido persiste, efectos demasiado
-   sutiles/intensos en mobile), corregir antes de cerrar este ítem.
-4. Guardar las capturas finales en `docs/evidence/` con nombres descriptivos
-   (`tunnel-holographic-desktop.png`, `tunnel-holographic-mobile.png`,
-   `tunnel-floor-sign-fixed.png`) — sigue la convención ya usada en ese
-   directorio (ver `docs/evidence/tunnel-*.png` existentes).
+   ```ts
+   const DECOR_EXCLUSIONS = ENVIRONMENT_ASSETS
+     .filter((a) => a.collisionRadius)
+     .map((a) => ({ pos: new THREE.Vector3(...a.position), radius: a.collisionRadius! }))
 
-### 3.5 — Recorrido manual completo (humano o agente con browser real)
+   function pushOutOfDecor(pos: THREE.Vector3, margin: number): void {
+     for (const zone of DECOR_EXCLUSIONS) {
+       const dist = pos.distanceTo(zone.pos)
+       const minDist = zone.radius + margin
+       if (dist > 0.001 && dist < minDist) {
+         pos.add(pos.clone().sub(zone.pos).normalize().multiplyScalar(minDist - dist))
+       }
+     }
+   }
+   ```
 
-Los tests e2e cubren piezas sueltas; nadie "jugó" el flujo entero todavía.
-Checklist para ejecutar de punta a punta (anotar cualquier fricción, no solo
-bugs duros):
+   Llamarla en el mismo punto del `useFrame` donde ya se llama
+   `pushOutOfTunnelXZ`/`pushBodyOutOfTunnel` (después de la separación entre
+   Pokémon, antes del reclamp final a bounds) — reclampear a `b` después,
+   igual que los otros pasos.
+3. **Presupuesto de iteraciones**: a diferencia del túnel (una curva
+   continua que puede "encerrar" una posición desde varios tramos a la vez,
+   de ahí las hasta 24 iteraciones), acá son unas pocas esferas estáticas
+   fijas — un solo paso por zona alcanza, no hace falta iterar como en
+   `pushOutOfTunnel`. Verificar igual con el test de abajo que no queden
+   casos residuales (un Pokémon empujado de una zona hacia otra) — si pasa,
+   sí hace falta un mini-loop de 2-3 iteraciones sobre el conjunto completo
+   de zonas, mismo criterio que `separateFromOthers`.
 
-1. Carga inicial → tour arranca solo, sin pantalla de bienvenida.
-2. Clic en "Explorar" → **sin tocar nada más** → W/A/S/D y flechas mueven la
-   cámara de inmediato (regresión directa del bug de teclado).
-3. Recorrer todo el túnel solo con teclado hasta el final; el letrero de piso se
-   lee bien al pasar cerca del final.
-4. Volver a "Tour", dejar que termine solo; pantalla de cierre aparece.
-5. "Reiniciar"; el tour vuelve a arrancar desde el principio.
-6. Seleccionar cada una de las 14 especies `ready` desde el dock (scroll si hace
-   falta): panel de detalle abre, tabs Información/Estadísticas funcionan, cada
-   criatura nada "de frente" (no de cola) a simple vista.
-7. Tocar el vidrio (clic/tap) → ondulación visual + burbujas.
-8. Abrir un hotspot (botón "Puntos") → tarjeta educativa, cierre con Esc y con
-   tap fuera.
-9. "Alimentar" → partículas de comida, cooldown ~10s respetado.
-10. "Seguir" a Squirtle/Psyduck/Gyarados → cámara sale del túnel, sigue a la
-    criatura; "Volver al túnel" siempre visible y funcional.
-11. Diálogo de créditos (ícono info) → contenido legible, cierra bien.
-12. Repetir 1-3 en viewport mobile (390×844) con el joystick virtual.
-13. `prefers-reduced-motion` activado: tour sin oscilaciones bruscas, bandas de
-    escaneo/scanline no animan (ya gateado en el código de esta sesión — solo
-    confirmar visualmente).
+### Test / hardening
 
-### 3.6 — Commitear el trabajo
+Nuevo `tests/e2e/pokemon-decor-clearance.spec.ts`: necesita un hook nuevo en
+`AquariumCanvas.tsx` (`__getDecorWorldBox(id)`, mismo patrón que
+`__getPokemonWorldBox` pero buscando por el `id` del asset — para esto los
+componentes que renderizan `ENVIRONMENT_ASSETS` deben nombrar sus grupos con
+`name={asset.id}`, revisar `EnvironmentModels.tsx`/`EnvironmentAssetModel.tsx`
+si no lo hacen ya). Con eso: para cada Pokémon `ready` y cada decor con
+`collisionRadius` definido, medir distancia centro-a-centro (o AABB vs AABB,
+más preciso) en varias muestras a lo largo de ~15s, assert que se mantiene
+`>= collisionRadius` con margen.
 
-Todo el trabajo de la sesión anterior (fixes + rediseño 3D + tests) sigue sin
-commitear. Antes o después de cerrar los ítems de arriba (a criterio del que
-retome esto), armar commits lógicos separados — el estilo del repo ya usa
-Conventional Commits con scope (`fix(pokemon): ...`, `feat(tour): ...`, ver
-`git log --oneline`). Sugerencia de agrupación:
-1. `fix(tunnel): teclado sin respuesta en modo explorar + letrero invertido`
-2. `fix(pokemon): colisión anisotrópica para cuerpos grandes`
-3. `perf(pokemon): sombras condicionadas + tier de calidad LOW`
-4. `feat(tunnel): rediseño 3D estilo HUD holográfico`
-5. `test(e2e): colisión, clearance del túnel y teclado en modo explorar`
+## 5. Ítem 3 — Vacío negro al final del recorrido en modo Explorar
 
-No pushear sin confirmación explícita del usuario (regla general del asistente,
-no específica de este repo).
+### Diagnóstico ya hecho (parcial — no se aisló la causa dominante, ver plan)
 
-## 4. Reglas de negocio
+Capturado navegando en Explorar hasta `t≈TOUR_T_MAX` (0.97) y mirando
+alrededor con drag: el entorno se vuelve casi negro total, con un plano de
+agua/piso ondulando como única referencia visual. Candidatos identificados,
+**ninguno confirmado como LA causa dominante todavía**:
 
-- **R1**: ningún fix de `rotationOffset` (ítem 3.1) se aplica sin verificación
-  visual real (screenshot revisado, no medición numérica) — la sesión anterior
-  ya demostró que la medición por velocidad da falsos positivos incluso en
-  especies correctas.
-- **R2**: los umbrales de tests nuevos (perf, colisión, clearance) se calibran
-  contra mediciones reales tomadas en este mismo entorno de test, nunca a
-  ciegas — si un test falla con el umbral propuesto acá, medir de nuevo y
-  ajustar con el mismo criterio que ya se usó para `pokemon-collision-overlap`
-  y `pokemon-tunnel-clearance` (ver esos archivos como ejemplo de "medir,
-  documentar el número real, y recién ahí fijar el umbral").
-- **R3**: cualquier bug con causa raíz confirmada en el camino se documenta en
-  `.agents/memory/bugs/` — no se resuelve "en silencio" sin dejar rastro para
-  la próxima sesión.
-- **R4**: los efectos visuales nuevos del túnel (rim glow, scan bands, grid)
-  no se eliminan sin antes medir su costo real (ítem 3.2) — no optimizar a
-  ciegas lo que ya se ve bien.
+- `TUNNEL_CURVE` termina en `(5.8, TUNNEL_FLOOR_Y, 2.95)` — más allá de ese
+  punto no hay geometría de túnel (vidrio/piso/costillas) en absoluto, así
+  que a `t` cercano a 1 la cámara mira hacia una zona sin ninguna malla de
+  túnel.
+- La niebla (`AquariumScene.tsx`, `<fog attach="fog" args={['#062334', 6,
+  26]} />`) funde a un color casi idéntico al fondo (`#01050b`) — a
+  cualquier distancia media/larga, todo se ve negro/casi-negro, no un
+  gradiente de "agua profunda" reconocible.
+- La decoración de `environmentAssets.ts` más cercana al extremo del túnel
+  es `plant-foreground-right` en `[5.3, -2.58, 2.2]` (~0.9 unidades del
+  punto final) — existe, pero es un solo prop chico a nivel de piso; nada
+  llena la columna de agua media/alta que sí es visible al mirar
+  alrededor/arriba con drag.
+- Partículas (`BubbleParticles`, `SuspendedParticles`, `UnderwaterLightRays`)
+  puede que no tengan suficiente densidad/alcance en esa zona específica del
+  tanque para leerse como "ambiente", aunque técnicamente estén activas en
+  toda la escena.
 
-## 5. Criterios de aceptación
+### Plan de diagnóstico adicional (hacer esto ANTES de elegir un fix)
 
-1. Ítem 3.1: cada especie del roster `ready` nada con el hocico/cara hacia su
-   dirección de avance, confirmado visualmente (captura revisada); test de
-   regresión de datos sobre `rotationOffset` agregado y en verde.
-2. Ítem 3.2: `perf-budget.spec.ts` nuevo, en verde en desktop y mobile, con
-   umbrales basados en medición real (no adivinados).
-3. Ítem 3.3: si se gatearon los efectos por mobile, test que lo confirma en
-   verde; si la medición de 3.2 mostró que no hacía falta, documentarlo así
-   (no gatear sin motivo).
-4. Ítem 3.4: capturas nuevas en `docs/evidence/` confirmando el rediseño en
-   mobile y el letrero de piso corregido.
-5. Ítem 3.5: checklist completo ejecutado una vez, sin bloqueadores duros
-   (fricciones menores están OK, documentarlas).
-6. Ítem 3.6: working tree limpio, commits lógicos creados (sin push).
-7. `npm run typecheck && npm run lint && npm run build && npx playwright test`
-   pasan sin regresiones sobre TODA la suite (la existente + los 3 tests de la
-   sesión anterior + los nuevos de esta spec).
+1. Capturar una grilla sistemática: en `t` = 0.85, 0.90, 0.93, 0.95, 0.97
+   (`TOUR_T_MAX`), con la cámara mirando en 4 direcciones (frente, arriba,
+   izquierda, derecha vía drag), Playwright screenshot cada combinación
+   (20 capturas). Esto aísla en qué `t` exacto empieza a sentirse vacío y
+   desde qué ángulo — hoy solo se probó el extremo con un solo drag.
+2. Con `window.__aquariumScene`, en la posición de cámara de cada captura,
+   contar cuántos objetos de la escena caen dentro de, digamos, un radio de
+   8 unidades (`scene.children` + traverse, filtrando por distancia) — un
+   número bajo confirma cuantitativamente "no hay nada cerca acá", no solo
+   a simple vista.
 
-## 6. Casos borde
+### Fixes candidatos (elegir según lo que confirme el diagnóstico — no
+aplicar los 4 a ciegas)
 
-- Si el ítem 3.1 no logra aislar con confianza qué especies están mal (p. ej.
-  todas se ven "casi bien" y la duda persiste), no forzar un fix — dejarlo
-  documentado como limitación conocida (mismo criterio ya usado para el
-  clipping de vidrio de Gyarados/Lapras/Blastoise) en vez de adivinar.
-- Si `perf-budget.spec.ts` (3.2) resulta flaky en CI por compartir el runner
-  con otros tests pesados, subir el umbral de tolerancia o correrlo aislado
-  (`--workers=1`, ya es el default de este repo) antes de borrarlo — el test
-  vale más que la comodidad de que siempre pase.
-- Si gatear los efectos por mobile (3.3) los deja demasiado planos ahí,
-  considerar una versión intermedia (solo el grid, sin rim/scan) en vez de
-  todo-o-nada.
+1. **Si el problema es la niebla fundiendo a negro sin gradiente**: cambiar
+   el fog a un degradé más generoso o agregar una segunda niebla/gradiente
+   de "profundidad" con un tono azul más vivo en vez de fundir directo al
+   `--background-deep`. Cambio de una línea en `AquariumScene.tsx`, bajo
+   riesgo.
+2. **Si el problema es la falta de geometría más allá del final del
+   túnel**: extender levemente `TUNNEL_CURVE` (agregar un punto de control
+   más allá de `(5.8, ..., 2.95)`) o, más barato, agregar un "cap" visual en
+   ambos extremos del túnel — un domo/arco de cierre o una pared de coral
+   holográfico — para que el recorrido termine en un remate diseñado en vez
+   de en el borde crudo de la geometría. Tocar `AquariumTunnel.tsx` (nueva
+   malla de cierre) y posiblemente `tunnelPath.ts` si se extiende la curva
+   (**ojo**: extender la curva mueve `TOUR_T_MAX`/`TUNNEL_LENGTH` y puede
+   afectar timing del tour guiado — medir con cuidado, no es un cambio
+   aislado).
+3. **Si el problema es falta de decoración/partículas cerca del extremo**:
+   agregar 2-3 props de `environmentAssets.ts` posicionados cerca de
+   `TUNNEL_CURVE.getPointAt(TOUR_T_MAX)` (calcular el punto real, no
+   asumir que es igual al último control point) y/o subir la densidad de
+   `SuspendedParticles`/`BubbleParticles` específicamente en esa región
+   (si esos componentes soportan distribución no uniforme — revisar antes
+   de asumir que sí).
+4. **Fix más barato y de bajo riesgo, aplicable en paralelo a cualquiera de
+   los anteriores**: acotar el rango real alcanzable en modo Explorar
+   (`TOUR_T_MAX` efectivo para `mode==='explore'` en
+   `TunnelCameraController.tsx`) a un valor un poco menor que el usado hoy
+   para tour guiado — por ejemplo 0.90 en vez de 0.97 — si el diagnóstico
+   muestra que el vacío empieza recién muy cerca del extremo real. Esto NO
+   resuelve el problema de fondo (el entorno sigue sin estar terminado ahí),
+   pero evita que el usuario lo vea mientras se decide si vale la pena
+   invertir en 1-3.
 
-## 7. Impacto 3D/rendimiento
+### Test / hardening
 
-- El hook de FPS (3.2) es solo lectura, sin costo relevante (un contador +
-  `performance.now()` por frame, mismo orden de magnitud que los hooks de test
-  ya existentes en `AquariumCanvas.tsx`).
-- Gatear efectos por mobile (3.3) solo puede REDUCIR costo, nunca aumentarlo.
-- El trail de depuración de 3.1 es `DEV`-only (mismo gating que
-  `DevFallbackMarker`), cero costo en producción, y se borra al cerrar el ítem.
+No es un problema fácil de capturar con un assert numérico simple. Umbral
+sugerido si se toma el fix 3 (decoración cerca del extremo): test de datos
+puro (no e2e) que verifique que existe al menos un `EnvironmentAsset` a
+menos de N unidades de `TUNNEL_CURVE.getPointAt(TOUR_T_MIN)` y de
+`TUNNEL_CURVE.getPointAt(TOUR_T_MAX)` — mismo espíritu que el test de
+`rotationOffset` (bloquea una propiedad de los datos, no física en vivo).
+Si se toma el fix 1/2, verificación visual (capturas) es más apropiada que
+un assert automático — no forzar un test numérico donde no aporta señal
+real.
 
-## 8. Recomendaciones adicionales (fuera de alcance de esta spec — para specs futuras)
+## 6. Reglas de negocio
 
-No bloquean nada de lo de arriba; son mejoras genuinas que se notaron durante
-la investigación de esta sesión y vale la pena que alguien las evalúe:
+- **R1**: el fix del Ítem 1 (espaciado) no debe alterar el `initialPosition`
+  original en `pokemon.ts` — el espaciado se calcula aparte
+  (`SPACED_CENTERS`), dejando la data fuente intacta para no perder el
+  criterio de diseño original de cada spawn.
+- **R2**: el Ítem 2 solo aplica `collisionRadius` a props donde el clipping
+  es visualmente relevante (grandes/altos) — no instrumentar cada coral
+  chico, es trabajo sin beneficio visible.
+- **R3**: el Ítem 3 se resuelve con el fix que confirme el diagnóstico
+  adicional, no a ciegas — si el diagnóstico no logra aislar una causa
+  dominante clara, aplicar el fix 4 (acotar rango) como mitigación mínima y
+  documentar el resto como limitación conocida, mismo criterio ya usado para
+  el clipping de vidrio de los 3 cuerpos grandes.
+- **R4**: cualquier causa raíz confirmada en el camino se documenta en
+  `.agents/memory/bugs/` siguiendo el formato estándar del proyecto.
 
-1. **`src/hooks/useGyaradosBehavior.ts` es código muerto** (máquina de estados
-   de 6 estados, nunca importado, arquitectura incompatible con el sistema de
-   `allRefs` actual — confirmado en la sesión anterior). Decidir entre
-   cablearlo de verdad (trabajo grande, sin tests, alto riesgo) o borrarlo — no
-   dejarlo indefinidamente como ambigüedad para el próximo que lo lea.
-2. **Magikarp sigue sin modelo** (`.agents/memory/bugs/magikarp-skin-bind-broken.md`
-   — bind pose roto en el archivo fuente, no en el pipeline de este repo). Si
-   se consigue un asset alternativo (otro origen CC en Sketchfab, o reexportado
-   desde Blender con transforms aplicados), es la única forma de resolverlo;
-   si no, considerar sacar la entrada de `pokemon.ts` en vez de dejarla
-   apuntando a un GLB que nunca se genera.
-3. **Bundle principal de 1.24MB** (warning del build: chunk >500kB). El grueso
-   es three.js + @react-three/fiber + drei, cargados de entrada. Separar el
-   `<Canvas>` y todo lo 3D detrás de un `React.lazy()`/`import()` dinámico
-   dejaría el HTML/CSS/loading-screen pintar antes de que baje el bundle
-   pesado — mejora de rendimiento percibido real, sobre todo en mobile con red
-   lenta, sin tocar nada de la lógica 3D.
-4. **RN4 de la spec original** (`aquarium-tunnel.md`) pide audio OFF por
-   defecto con botón explícito para activarlo — no se encontró ningún sistema
-   de audio en el código revisado esta sesión (`FloatingHud.tsx` no tiene botón
-   de sonido). Confirmar si quedó pendiente de la spec original o si se
-   descartó a propósito; si quedó pendiente, es una spec propia, no un
-   one-liner.
-5. **Identidad PWA todavía no sigue la paleta holográfica**: `theme-color` y
-   `theme_color`/`background_color` del manifest ya se actualizaron a
-   `#01050b` en la sesión anterior, pero los íconos (`public/icons/*.png`) y
-   `public/screenshots/*.png` siguen con el arte visual anterior. Si se quiere
-   coherencia de marca completa (incluyendo la pantalla de instalación PWA),
-   es un ítem de arte, no de código.
-6. **Calidad adaptativa real (RN7 completa)**: el tier `isLowEnd` agregado esta
-   sesión es parcial (solo DPR + partículas, por `hardwareConcurrency`). La
-   spec original pedía 3 niveles completos (LOW/MEDIUM/HIGH) con vidrio
-   simplificado y sin postprocesado en LOW — evaluar si vale la pena
-   completarlo o si el tier parcial ya es suficiente en la práctica (medir con
-   el hook de FPS del ítem 3.2 en un dispositivo real de gama baja antes de
-   invertir más ahí).
-7. **Probar en un dispositivo real** (Android gama media, iOS Safari) antes de
-   dar por cerrado el rediseño — todo lo de esta sesión se validó con
-   Chromium/Playwright (desktop + emulación mobile), nunca con hardware ni
-   motor de render reales fuera de Chromium.
+## 7. Criterios de aceptación
+
+1. Ítem 1: `pokemon-distribution.spec.ts` nuevo, en verde, con umbral basado
+   en medición real (no adivinado); revisión visual (captura "Seguir a
+   Gyarados" u otro cuerpo grande) confirma que ya no se ven 5+ criaturas
+   amontonadas en la misma esquina en un mismo instante.
+2. Ítem 2: `pokemon-decor-clearance.spec.ts` nuevo, en verde; captura de
+   Gyarados cerca del naufragio confirma que ya no atraviesa la malla.
+3. Ítem 3: según qué fix se aplicó — o bien capturas de la grilla sistemática
+   (paso 1 del diagnóstico) repetidas post-fix mostrando el extremo del
+   túnel ya no se ve vacío, o bien el rango de Explorar quedó acotado y
+   documentado como mitigación (no solución de fondo).
+4. `npm run typecheck && npm run lint && npm run build && npx playwright test`
+   pasan sin regresiones sobre TODA la suite existente (incluye los tests de
+   `aquarium-holographic-followup.md` ya cerrados).
+5. Working tree limpio, commits lógicos separados por ítem (mismo estilo
+   Conventional Commits ya usado: `fix(pokemon): espaciado de lazos de nado`,
+   `fix(pokemon): exclusión contra decoración estática`, `feat(tunnel): ...`
+   según qué fix se elija para el ítem 3).
+
+## 8. Casos borde
+
+- Ítem 1: si `MIN_CENTER_DISTANCE` resulta demasiado grande para que las 14
+  especies quepan sin violar sus propios `bounds` angostos (caminadoras),
+  el algoritmo greedy puede no converger a una solución "linda" — en ese
+  caso bajar `MIN_CENTER_DISTANCE` en vez de forzarlo, y aceptar que el
+  espaciado es una mejora estadística, no una garantía dura (mismo espíritu
+  que `separateFromOthers`, que tampoco es garantía dura de cero-solape).
+- Ítem 2: si un Pokémon caminador (bounds de piso angosto) tiene su franja
+  de movimiento completa dentro del radio de exclusión de un decor grande
+  (ej. el naufragio ocupa toda su zona de paseo), el push-out puede dejarlo
+  sin margen real para moverse — revisar caso por caso si `pushOutOfDecor`
+  dejaría a alguna especie "atrapada" contra su propio bounds antes de
+  activarlo en producción.
+- Ítem 3: si el diagnóstico adicional muestra que el vacío es multi-causa
+  (varios factores contribuyendo, ninguno dominante), aplicar varios fixes
+  chicos en combinación es válido — no hace falta elegir uno solo.
+
+## 9. Impacto 3D/rendimiento
+
+- Ítem 1: el espaciado se calcula UNA vez a nivel de módulo, no por frame —
+  costo nulo en runtime.
+- Ítem 2: `pushOutOfDecor` corre por frame por Pokémon contra ~4 zonas
+  (solo los props grandes) — costo despreciable, mismo orden de magnitud
+  que `pushOutOfTunnelXZ` sin su parte iterativa.
+- Ítem 3: depende del fix elegido — agregar 2-3 props de decoración es
+  costo bajo (siempre que reutilicen geometría/material ya cacheados, mismo
+  criterio que el resto del entorno); extender la niebla o acotar el rango
+  de Explorar tienen costo nulo; agregar geometría de "cap" al túnel es una
+  malla más, costo similar a los ribs existentes.
