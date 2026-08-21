@@ -43,7 +43,7 @@ export function WaterSurface({ reducedMotion }: Props) {
         roughness={0.15}
         depthWrite={false}
         emissive="#1596b8"
-        emissiveIntensity={0.4}
+        emissiveIntensity={0.65}
       />
     </mesh>
   )

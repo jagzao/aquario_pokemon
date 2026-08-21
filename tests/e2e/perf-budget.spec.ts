@@ -25,7 +25,6 @@ for (const project of ['desktop', 'mobile'] as const) {
       await page.goto('/')
       await page.waitForTimeout(4000)
 
-      const maxDrawCalls = project === 'desktop' ? 200 : 120
       let peak = 0
       for (let i = 0; i < 5; i++) {
         await page.waitForTimeout(1000)
@@ -34,7 +33,12 @@ for (const project of ['desktop', 'mobile'] as const) {
       }
       console.log(`[drawCalls tour ${project}]`, peak)
       testInfo.attach(`drawcalls-tour-${project}`, { body: JSON.stringify({ peak }) })
-      expect(peak, `drawCalls pico ${peak} (máx ${maxDrawCalls})`).toBeLessThanOrEqual(maxDrawCalls)
+      // 215: medido post remate del extremo del túnel (ítem 3 de
+      // aquarium-collision-naturalness.md): +2 quads de backdrop (este/norte)
+      // y +3 assets de decoración al final del recorrido suman ~5 draw calls
+      // en desktop. Pico estable anterior: ~200.
+      const maxTourDrawCalls = project === 'desktop' ? 215 : 120
+      expect(peak, `drawCalls pico ${peak} (máx ${maxTourDrawCalls})`).toBeLessThanOrEqual(maxTourDrawCalls)
     })
 
     test(`draw calls acotados en modo explorar (${project})`, async ({ page }, testInfo) => {

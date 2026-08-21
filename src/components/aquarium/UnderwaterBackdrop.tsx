@@ -106,6 +106,13 @@ export function UnderwaterBackdrop() {
       {/* Gradiente trasero: far Z, centrado vertical para que la franja luminosa
           quede arriba del acuario (cielo submarino). */}
       <mesh position={[0, 0.5, -AQUARIUM_BOUNDS.z - 4]} geometry={gradGeo} material={gradMat} />
+      {/* Gradientes este y norte (ítem 3 de aquarium-collision-naturalness.md):
+          sin ellos, mirar "al frente" desde el extremo final del túnel en
+          Explorar atravesaba el vidrio con background puro (#01050b) — el
+          vacío negro del diagnóstico. Mismo geo/material ya cacheados (+2 quads
+          de material basic, costo despreciable). */}
+      <mesh position={[AQUARIUM_BOUNDS.x + 4, 0.5, 0]} rotation={[0, -Math.PI / 2, 0]} geometry={gradGeo} material={gradMat} />
+      <mesh position={[0, 0.5, AQUARIUM_BOUNDS.z + 4]} rotation={[0, Math.PI, 0]} geometry={gradGeo} material={gradMat} />
 
       {rocks.map((r, i) => (
         <mesh

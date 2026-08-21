@@ -119,6 +119,45 @@ export const ENVIRONMENT_ASSETS: EnvironmentAsset[] = [
     position: [5.3, -2.58, 2.2],
     mobileVisible: false,
   },
+  // Remate del extremo final del túnel (ítem 3 de
+  // aquarium-collision-naturalness.md): el diagnóstico (grilla t×dirección)
+  // mostró "front"/"up" casi negros en t≈TOUR_T_MAX — nada llenaba la columna
+  // de agua media/alta junto al final de la curva. Plantas altas reutilizan
+  // el GLB ya cacheado; EnvironmentAssetModel las empuja fuera del corredor
+  // del túnel igual que al resto.
+  {
+    id: 'plant-end-right-tall',
+    path: '/models/environment/optimized/long-plant.glb',
+    source: 'atomic-realm',
+    licenseId: 'atomic-plant',
+    category: 'plant',
+    scale: 0.52,
+    rotation: [0, -0.5, 0.03],
+    position: [5.3, -2.58, 1.3],
+    mobileVisible: true,
+  },
+  {
+    id: 'plant-end-left-tall',
+    path: '/models/environment/optimized/long-plant.glb',
+    source: 'atomic-realm',
+    licenseId: 'atomic-plant',
+    category: 'plant',
+    scale: 0.44,
+    rotation: [0, 0.4, -0.03],
+    position: [5.5, -2.58, 0.2],
+    mobileVisible: false,
+  },
+  {
+    id: 'anemone-end-floor',
+    path: '/models/environment/optimized/anemone.glb',
+    source: 'atomic-realm',
+    licenseId: 'atomic-anemone',
+    category: 'anemone',
+    scale: 0.26,
+    rotation: [0, -0.6, 0],
+    position: [6.2, -2.58, -0.6],
+    mobileVisible: false,
+  },
   // ponytail: MiniPoly reef assets disabled until manually downloaded.
   // Re-enable when reef-01..reef-03 glbs exist in optimized/.
   /*

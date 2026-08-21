@@ -67,7 +67,11 @@ export function AquariumScene({
           mismo gradiente que ya usa el fondo 2D — el vacío del túnel se siente
           como continuación literal de la página, no como una escena aparte. */}
       <color attach="background" args={['#01050b']} />
-      <fog attach="fog" args={['#062334', 6, 26]} />
+      {/* Niebla = "agua a la distancia". #062334 (casi negro) hacía que el
+          extremo del túnel en Explorar fundiera a negro puro en vez de a un
+          gradiente de agua (ítem 3 de aquarium-collision-naturalness.md) —
+          azul más presente para que la lejanía se lea como profundidad. */}
+      <fog attach="fog" args={['#0e4a70', 6, 26]} />
 
       {/* Cielo submarino: hemi + dir desde arriba, sesgados a cian. La luz clave
           se mantiene casi blanca (solo sesgo cian sutil) para no aplanar el volumen. */}
@@ -93,6 +97,10 @@ export function AquariumScene({
       <directionalLight color="#3b82f6" intensity={0.45} position={[-6, 2, 4]} />
       {/* Punto fondo: evita que lejanía quede negra. */}
       <pointLight color="#0e7a94" intensity={1.0} position={[0, -0.5, -5]} distance={18} />
+      {/* Remate del extremo del túnel (ítem 3): sin esto, mirar "al frente"
+          desde t≈TOUR_T_MAX era vidrio este + background puro (#01050b) —
+          el rincón más oscuro del recorrido en Explorar. */}
+      <pointLight color="#35c4e8" intensity={1.6} position={[6.2, 0.4, 2.4]} distance={11} />
 
       <UnderwaterBackdrop />
       <EnvironmentModels quality={quality} />
