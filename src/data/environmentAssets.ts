@@ -1,16 +1,16 @@
 export type EnvironmentAsset = {
-  id: string
-  path: string
-  source: 'atomic-realm' | 'minipoly'
-  licenseId: string
-  category: 'wreck' | 'coral' | 'plant' | 'anemone' | 'reef' | 'rock'
-  scale: number
-  rotation: [number, number, number]
-  position: [number, number, number]
+  id: string;
+  path: string;
+  source: "atomic-realm" | "minipoly";
+  licenseId: string;
+  category: "wreck" | "coral" | "plant" | "anemone" | "reef" | "rock";
+  scale: number;
+  rotation: [number, number, number];
+  position: [number, number, number];
   /** Si es falso, este asset no se renderiza en móvil. */
-  mobileVisible: boolean
+  mobileVisible: boolean;
   /** Si es falso, el asset no participa en raycasting. */
-  interactive?: boolean
+  interactive?: boolean;
   /**
    * Radio de exclusión XZ (cilindro) para colisión de Pokémon (ver
    * pushOutOfDecor en useRandomSwimming.ts). Solo en props grandes/altos donde
@@ -18,55 +18,83 @@ export type EnvironmentAsset = {
    * Calibrado contra el AABB mundial real del asset ya posicionado
    * (wreck: 4.63×5.71 XZ, chest: 0.5×0.48).
    */
-  collisionRadius?: number
-}
+  collisionRadius?: number;
+};
 
 export const ENVIRONMENT_ASSETS: EnvironmentAsset[] = [
-  // Single discreet wreck — background left, partly buried
+  // Single discreet wreck — NW side, fuera del corredor del domo/túnel (todo
+  // el AABB a >=4.25u del eje de la curva; antes tocaba el corredor cerca del
+  // arranque y forzaba el slide-de-intersección de pushOutOfDecor).
   {
-    id: 'wreck-main',
-    path: '/models/environment/optimized/wreck.glb',
-    source: 'atomic-realm',
-    licenseId: 'atomic-wreck',
-    category: 'wreck',
+    id: "wreck-main",
+    path: "/models/environment/optimized/wreck.glb",
+    source: "atomic-realm",
+    licenseId: "atomic-wreck",
+    category: "wreck",
     scale: 0.18,
     rotation: [Math.PI * 0.03, Math.PI * 0.15, -Math.PI * 0.04],
-    position: [-4.2, -2.55, -2.6],
+    position: [-4.2, -2.55, 1.8],
     mobileVisible: true,
     collisionRadius: 2.9,
   },
   // Small chest near wreck as discoverable accent
   {
-    id: 'chest-near-wreck',
-    path: '/models/environment/optimized/chest.glb',
-    source: 'atomic-realm',
-    licenseId: 'atomic-chest',
-    category: 'wreck',
+    id: "chest-near-wreck",
+    path: "/models/environment/optimized/chest.glb",
+    source: "atomic-realm",
+    licenseId: "atomic-chest",
+    category: "wreck",
     scale: 0.12,
     rotation: [0, 0.7, 0],
-    position: [-2.9, -2.58, -1.6],
+    position: [-2.9, -2.58, 2.8],
     mobileVisible: true,
     interactive: false,
     collisionRadius: 0.5,
   },
+  // Remate del arranque del túnel (mismo criterio que el del final): el wreck
+  // cubría este extremo desde el SW; al moverlo fuera del corredor del domo
+  // (posición NW), el arranque quedó sin remate — tunnel-end-decor.spec lo
+  // bloquea. Planta alta + anémona al SW de la curva, fuera del corredor.
+  {
+    id: "plant-start-left-tall",
+    path: "/models/environment/optimized/long-plant.glb",
+    source: "atomic-realm",
+    licenseId: "atomic-plant",
+    category: "plant",
+    scale: 0.48,
+    rotation: [0, 0.6, -0.03],
+    position: [-6.3, -2.58, -0.9],
+    mobileVisible: true,
+  },
+  {
+    id: "anemone-start-floor",
+    path: "/models/environment/optimized/anemone.glb",
+    source: "atomic-realm",
+    licenseId: "atomic-anemone",
+    category: "anemone",
+    scale: 0.26,
+    rotation: [0, 0.9, 0],
+    position: [-6.4, -2.58, -2.1],
+    mobileVisible: false,
+  },
   // Midground left — anemone + small coral cluster
   {
-    id: 'anemone-01',
-    path: '/models/environment/optimized/anemone.glb',
-    source: 'atomic-realm',
-    licenseId: 'atomic-anemone',
-    category: 'anemone',
+    id: "anemone-01",
+    path: "/models/environment/optimized/anemone.glb",
+    source: "atomic-realm",
+    licenseId: "atomic-anemone",
+    category: "anemone",
     scale: 0.22,
     rotation: [0, 0.4, 0],
     position: [-3.0, -2.58, 0.8],
     mobileVisible: true,
   },
   {
-    id: 'coral-small-01',
-    path: '/models/environment/optimized/coral-small.glb',
-    source: 'atomic-realm',
-    licenseId: 'atomic-coral',
-    category: 'coral',
+    id: "coral-small-01",
+    path: "/models/environment/optimized/coral-small.glb",
+    source: "atomic-realm",
+    licenseId: "atomic-coral",
+    category: "coral",
     scale: 0.2,
     rotation: [0, 0.2, 0],
     position: [-3.4, -2.58, 1.1],
@@ -74,22 +102,22 @@ export const ENVIRONMENT_ASSETS: EnvironmentAsset[] = [
   },
   // Midground right — small coral group
   {
-    id: 'coral-right-01',
-    path: '/models/environment/optimized/coral-small.glb',
-    source: 'atomic-realm',
-    licenseId: 'atomic-coral',
-    category: 'coral',
+    id: "coral-right-01",
+    path: "/models/environment/optimized/coral-small.glb",
+    source: "atomic-realm",
+    licenseId: "atomic-coral",
+    category: "coral",
     scale: 0.22,
     rotation: [0, Math.PI * 0.15, 0],
     position: [3.0, -2.58, 0.8],
     mobileVisible: true,
   },
   {
-    id: 'coral-small-02',
-    path: '/models/environment/optimized/coral-small.glb',
-    source: 'atomic-realm',
-    licenseId: 'atomic-coral',
-    category: 'coral',
+    id: "coral-small-02",
+    path: "/models/environment/optimized/coral-small.glb",
+    source: "atomic-realm",
+    licenseId: "atomic-coral",
+    category: "coral",
     scale: 0.18,
     rotation: [0, -0.3, 0],
     position: [2.5, -2.58, 1.3],
@@ -97,11 +125,11 @@ export const ENVIRONMENT_ASSETS: EnvironmentAsset[] = [
   },
   // Foreground plants — framing corners only, not blocking center
   {
-    id: 'plant-foreground-left',
-    path: '/models/environment/optimized/long-plant.glb',
-    source: 'atomic-realm',
-    licenseId: 'atomic-plant',
-    category: 'plant',
+    id: "plant-foreground-left",
+    path: "/models/environment/optimized/long-plant.glb",
+    source: "atomic-realm",
+    licenseId: "atomic-plant",
+    category: "plant",
     scale: 0.32,
     rotation: [0, 0.2, -0.04],
     // Fuera del corredor del túnel (la curva arranca en x -6.3, z 0.8).
@@ -109,11 +137,11 @@ export const ENVIRONMENT_ASSETS: EnvironmentAsset[] = [
     mobileVisible: true,
   },
   {
-    id: 'plant-foreground-right',
-    path: '/models/environment/optimized/long-plant.glb',
-    source: 'atomic-realm',
-    licenseId: 'atomic-plant',
-    category: 'plant',
+    id: "plant-foreground-right",
+    path: "/models/environment/optimized/long-plant.glb",
+    source: "atomic-realm",
+    licenseId: "atomic-plant",
+    category: "plant",
     scale: 0.3,
     rotation: [0, -0.3, 0.04],
     position: [5.3, -2.58, 2.2],
@@ -126,33 +154,33 @@ export const ENVIRONMENT_ASSETS: EnvironmentAsset[] = [
   // el GLB ya cacheado; EnvironmentAssetModel las empuja fuera del corredor
   // del túnel igual que al resto.
   {
-    id: 'plant-end-right-tall',
-    path: '/models/environment/optimized/long-plant.glb',
-    source: 'atomic-realm',
-    licenseId: 'atomic-plant',
-    category: 'plant',
+    id: "plant-end-right-tall",
+    path: "/models/environment/optimized/long-plant.glb",
+    source: "atomic-realm",
+    licenseId: "atomic-plant",
+    category: "plant",
     scale: 0.52,
     rotation: [0, -0.5, 0.03],
     position: [5.3, -2.58, 1.3],
     mobileVisible: true,
   },
   {
-    id: 'plant-end-left-tall',
-    path: '/models/environment/optimized/long-plant.glb',
-    source: 'atomic-realm',
-    licenseId: 'atomic-plant',
-    category: 'plant',
+    id: "plant-end-left-tall",
+    path: "/models/environment/optimized/long-plant.glb",
+    source: "atomic-realm",
+    licenseId: "atomic-plant",
+    category: "plant",
     scale: 0.44,
     rotation: [0, 0.4, -0.03],
     position: [5.5, -2.58, 0.2],
     mobileVisible: false,
   },
   {
-    id: 'anemone-end-floor',
-    path: '/models/environment/optimized/anemone.glb',
-    source: 'atomic-realm',
-    licenseId: 'atomic-anemone',
-    category: 'anemone',
+    id: "anemone-end-floor",
+    path: "/models/environment/optimized/anemone.glb",
+    source: "atomic-realm",
+    licenseId: "atomic-anemone",
+    category: "anemone",
     scale: 0.26,
     rotation: [0, -0.6, 0],
     position: [6.2, -2.58, -0.6],
@@ -200,10 +228,10 @@ export const ENVIRONMENT_ASSETS: EnvironmentAsset[] = [
     collisionRadius: 1.0,
   },
   */
-]
+];
 
-export const ENVIRONMENT_ASSET_PATHS = ENVIRONMENT_ASSETS.map((a) => a.path)
+export const ENVIRONMENT_ASSET_PATHS = ENVIRONMENT_ASSETS.map((a) => a.path);
 export const ENVIRONMENT_ASSET_PATHS_ESSENTIAL = [
-  '/models/environment/optimized/wreck.glb',
-  '/models/environment/optimized/anemone.glb',
-]
+  "/models/environment/optimized/wreck.glb",
+  "/models/environment/optimized/anemone.glb",
+];
