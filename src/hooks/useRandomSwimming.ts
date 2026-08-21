@@ -354,53 +354,14 @@ function loopRadiusCapX(pokemon: PokemonData): number {
 }
 
 /**
- * Empuja `candidate` (centro de lazo) fuera de los volúmenes estáticos
- * excluidos (túnel y decoración), reclampeando a su rango de centro en cada
- * paso. Los cuerpos largos (BODY_HALF_LENGTH_BY_ID) se saltan la exclusión del
- * túnel: su margen dinámico (~3.8) + radio de lazo exiliaría el centro a los
- * extremos del tanque; sus sondas cabeza/cola por frame ya manejan el corredor.
- * Devuelve true si sigue dentro de alguna zona de decoración (trapped).
+ * ¿El centro sigue dentro de alguna zona de decoración (a zone.radius + loopR)?
+ * Criterio de "atrapado" para rescueTrappedCenter.
  */
-function pushCenterOutOfStaticVolumes(
-  pokemon: PokemonData,
-  candidate: THREE.Vector3,
-  cx: [number, number],
-  cy: [number, number],
-  cz: [number, number],
-): boolean {
+function centerTrappedInZone(pokemon: PokemonData, candidate: THREE.Vector3): boolean {
   const loopR = loopRadiusCapX(pokemon)
-  const colR = collisionRadius(pokemon)
-  const longBody = BODY_HALF_LENGTH_BY_ID.has(pokemon.id)
-  for (let iter = 0; iter < SPACING_ITERATIONS; iter++) {
-    let moved = false
-    if (!longBody) {
-      const before = candidate.clone()
-      pushOutOfTunnelXZ(candidate, dynamicMargin(pokemon) + loopR)
-      if (candidate.distanceToSquared(before) > 1e-8) moved = true
-    }
-    for (const zone of DECOR_EXCLUSIONS) {
-      const need = zone.radius + loopR + colR
-      const dx = candidate.x - zone.x
-      const dz = candidate.z - zone.z
-      const dSq = dx * dx + dz * dz
-      if (dSq > 1e-6 && dSq < need * need) {
-        const d = Math.sqrt(dSq)
-        candidate.x = zone.x + (dx / d) * need
-        candidate.z = zone.z + (dz / d) * need
-        moved = true
-      }
-    }
-    candidate.x = THREE.MathUtils.clamp(candidate.x, cx[0], cx[1])
-    candidate.y = THREE.MathUtils.clamp(candidate.y, cy[0], cy[1])
-    candidate.z = THREE.MathUtils.clamp(candidate.z, cz[0], cz[1])
-    if (!moved) break
-  }
-  let trapped = false
-  for (const zone of DECOR_EXCLUSIONS) {
-    const need = zone.radius + loopR + colR
-    if (Math.hypot(candidate.x - zone.x, candidate.z - zone.z) < need - 0.01) trapped = true
-  }
-  return trapped
+  return DECOR_EXCLUSIONS.some(
+    (zone) => Math.hypot(candidate.x - zone.x, candidate.z - zone.z) < zone.radius + loopR - 0.01,
+  )
 }
 
 /**
@@ -420,19 +381,16 @@ function rescueTrappedCenter(
   cz: [number, number],
 ): void {
   const loopR = loopRadiusCapX(pokemon)
-  const colR = collisionRadius(pokemon)
   let best: THREE.Vector3 | null = null
   let bestDist = Infinity
   for (const zone of DECOR_EXCLUSIONS) {
-    const need = zone.radius + loopR + colR
+    const need = zone.radius + loopR
     for (let i = 0; i < 24; i++) {
       const ang = (i / 24) * Math.PI * 2
       const px = zone.x + Math.cos(ang) * need
       const pz = zone.z + Math.sin(ang) * need
       if (px < cx[0] || px > cx[1] || pz < cz[0] || pz > cz[1]) continue
-      const insideOther = DECOR_EXCLUSIONS.some(
-        (o) => Math.hypot(px - o.x, pz - o.z) < o.radius + loopR + colR - 0.01,
-      )
+      const insideOther = DECOR_EXCLUSIONS.some((o) => Math.hypot(px - o.x, pz - o.z) < o.radius + loopR - 0.01)
       if (insideOther) continue
       const d = Math.hypot(px - original.x, pz - original.z)
       if (d < bestDist) {
@@ -444,6 +402,64 @@ function rescueTrappedCenter(
   if (best) candidate.copy(best)
 }
 
+/**
+ * Rescate de centros amontonados: cuando el equilibrio de la relajación
+ * (espaciado vs zonas vs proyección del corredor) colapsa un centro contra
+ * otro ya colocado (medido: greninja y vaporeon a 0.1 entre sí — el push 3D
+ * entre ellos apunta casi puramente vertical, satura contra el clamp de Y y
+ * nunca resuelve), la búsqueda greedy secuencial no puede arreglarlo localmente.
+ * Grilla determinística 7×7 sobre el rango del centro: el punto factible
+ * (≥MIN_CENTER_DISTANCE de todos los colocados, fuera de zonas y corredor)
+ * más cercano a la posición original gana.
+ */
+function rescueCrowdedCenter(
+  pokemon: PokemonData,
+  candidate: THREE.Vector3,
+  original: THREE.Vector3,
+  placed: THREE.Vector3[],
+  cx: [number, number],
+  cz: [number, number],
+): void {
+  const loopR = loopRadiusCapX(pokemon)
+  const longBody = BODY_HALF_LENGTH_BY_ID.has(pokemon.id)
+  const corridorMargin = TUNNEL_CLEAR_RADIUS + dynamicMargin(pokemon) + loopR
+  let best: THREE.Vector3 | null = null
+  let bestCost = Infinity
+  // Fallback mejor-esfuerzo: con 14 centros ya colocados + exclusiones, un
+  // punto factible perfecto puede no existir (medido: greninja, último en
+  // orden de number, sin ningún punto a ≥3.2 de todos) — maximizar la
+  // distancia mínima a los colocados al menos rompe la coincidencia exacta.
+  let fallback: THREE.Vector3 | null = null
+  let fallbackMinDist = -Infinity
+  for (let gx = 0; gx <= 6; gx++) {
+    for (let gz = 0; gz <= 6; gz++) {
+      const px = cx[0] + ((cx[1] - cx[0]) * gx) / 6
+      const pz = cz[0] + ((cz[1] - cz[0]) * gz) / 6
+      const probe = new THREE.Vector3(px, candidate.y, pz)
+      const minDist = placed.length ? Math.min(...placed.map((pos) => probe.distanceTo(pos))) : Infinity
+      const inZone = DECOR_EXCLUSIONS.some((z) => Math.hypot(px - z.x, pz - z.z) < z.radius + loopR)
+      const corridorOk = longBody || closestAxisPoint(probe, tmpDecorAxis) >= corridorMargin
+      // El fallback respeta zonas Y corredor (sin esto elegía el centro del
+      // wreck o el bolsón del extremo del corredor: "lejos de todos" porque
+      // todos los evitan — y de ahí nacían los amontonamientos del borde).
+      if (!inZone && corridorOk && minDist > fallbackMinDist) {
+        fallbackMinDist = minDist
+        fallback = probe.clone()
+      }
+      if (!corridorOk) continue
+      if (inZone) continue
+      if (minDist < MIN_CENTER_DISTANCE) continue
+      const cost = probe.distanceTo(original)
+      if (cost < bestCost) {
+        bestCost = cost
+        best = probe
+      }
+    }
+  }
+  if (best) candidate.copy(best)
+  else if (fallback && fallbackMinDist > 0.5) candidate.copy(fallback)
+}
+
 function computeSpacedCenters(list: PokemonData[]): Map<string, THREE.Vector3> {
   const ranges = new Map<string, { cx: [number, number]; cy: [number, number]; cz: [number, number] }>()
   const pre = new Map<string, THREE.Vector3>()
@@ -451,12 +467,18 @@ function computeSpacedCenters(list: PokemonData[]): Map<string, THREE.Vector3> {
     const { cx, cy, cz } = centerRangeOf(loopBoundsOf(p))
     ranges.set(p.id, { cx, cy, cz })
     const ip = p.model.initialPosition
+    // Perturbación determinística por especie: dos Pokémon con constraints
+    // casi idénticos (vaporeon/greninja: spawns vecinos en el oeste, misma
+    // proyección al borde del corredor) convergían al MISMO centro (medido:
+    // 0.1 de distancia). El hash por number separa sus puntos de entrada.
+    const jitterX = ((p.number % 5) - 2) * 0.5
+    const jitterZ = ((p.number % 3) - 1) * 0.6
     pre.set(
       p.id,
       new THREE.Vector3(
-        THREE.MathUtils.clamp(ip[0], cx[0], cx[1]),
+        THREE.MathUtils.clamp(ip[0] + jitterX, cx[0], cx[1]),
         THREE.MathUtils.clamp(ip[1], cy[0], cy[1]),
-        THREE.MathUtils.clamp(ip[2] + (Z_BAND_OFFSET_BY_ID.get(p.id) ?? 0), cz[0], cz[1]),
+        THREE.MathUtils.clamp(ip[2] + (Z_BAND_OFFSET_BY_ID.get(p.id) ?? 0) + jitterZ, cz[0], cz[1]),
       ),
     )
   }
@@ -467,21 +489,50 @@ function computeSpacedCenters(list: PokemonData[]): Map<string, THREE.Vector3> {
     const candidate = pre.get(p.id)!.clone()
     const { cx, cy, cz } = ranges.get(p.id)!
     const original = candidate.clone()
-    // Rondas (exclusión estática → espaciado entre especies): correr la
-    // exclusión solo al principio y el espaciado después puede devolver el
-    // centro a una zona (y viceversa) — alternar ambos converge (medido: sin
-    // esto, 4 caminadores quedaban a NN<1 simultáneos en el piso libre).
+    const loopR = loopRadiusCapX(p)
+    // Las zonas de decoración participan del espaciado como "vecinos fijos"
+    // (distancia mínima zone.radius + loopR, XZ): así no hay pelea de orden
+    // entre "exclusión estática última" (re-aplastaba centros distintos al
+    // mismo punto del borde del corredor — medido: greninja y vaporeon con
+    // centros idénticos) y "espaciado última" (metía centros dentro de zonas
+    // — medido: gyarados a 1.9u del centro del wreck). Un solo mecanismo de
+    // relajación resolve ambos. Margen de CENTRO sin radio de colisión de
+    // malla (colR ~3.5 para Gyarados exiliaba a los grandes a un rincón):
+    // el clearance real de malla lo garantiza pushOutOfDecor por frame con
+    // margen anisotrópico; el centro solo necesita evitar el solape crónico.
+    // El túnel se excluye aparte (cápsula, no punto): los cuerpos largos se
+    // lo saltan — su margen los exiliaría; sus sondas por frame lo manejan.
+    const zoneNeighbors = DECOR_EXCLUSIONS.map((z) => ({ x: z.x, z: z.z, r: z.radius + loopR }))
     const longBody = BODY_HALF_LENGTH_BY_ID.has(p.id)
     for (let round = 0; round < 3; round++) {
       const before = candidate.clone()
-      pushCenterOutOfStaticVolumes(p, candidate, cx, cy, cz)
+      if (!longBody) pushOutOfTunnelXZ(candidate, dynamicMargin(p) + loopR)
       for (let iter = 0; iter < SPACING_ITERATIONS; iter++) {
         let moved = false
         for (const pos of placed) {
-          const d = candidate.distanceTo(pos)
-          if (d > 0.001 && d < MIN_CENTER_DISTANCE) {
-            const push = candidate.clone().sub(pos).multiplyScalar((MIN_CENTER_DISTANCE - d) / d)
-            candidate.add(push)
+          const diff = candidate.clone().sub(pos)
+          const d = diff.length()
+          if (d <= 0.001 || d >= MIN_CENTER_DISTANCE) continue
+          // Degeneración vertical: dos centros casi coincidentes en XZ hacen
+          // que el push 3D apunte casi puramente a +Y, sature contra el clamp
+          // de Y y nunca resuelva (medido: vaporeon/grenindo a 0.1 entre sí
+          // indefinidamente). Componente horizontal ~0 → dirección horizontal
+          // determinística por hash del number.
+          if (Math.hypot(diff.x, diff.z) < 0.05) {
+            const ang = p.number * 2.39996 // ángulo dorado
+            diff.set(Math.cos(ang), 0, Math.sin(ang))
+          }
+          candidate.add(diff.multiplyScalar((MIN_CENTER_DISTANCE - d) / diff.length()))
+          moved = true
+        }
+        for (const zone of zoneNeighbors) {
+          const dx = candidate.x - zone.x
+          const dz = candidate.z - zone.z
+          const dSq = dx * dx + dz * dz
+          if (dSq > 1e-6 && dSq < zone.r * zone.r) {
+            const d = Math.sqrt(dSq)
+            candidate.x = zone.x + (dx / d) * zone.r
+            candidate.z = zone.z + (dz / d) * zone.r
             moved = true
           }
         }
@@ -492,26 +543,14 @@ function computeSpacedCenters(list: PokemonData[]): Map<string, THREE.Vector3> {
       }
       if (candidate.distanceToSquared(before) < 1e-8) break
     }
-    // Cierre: exclusión estática primero (restricción dura contra volumen
-    // fijo), rescate si quedó atrapado, y una última pasada por si el rescate
-    // dejó un residual contra otra zona.
-    if (pushCenterOutOfStaticVolumes(p, candidate, cx, cy, cz)) {
+    // Rescate si TODO el rango quedó dentro de una zona (push radial oscila
+    // contra la pared sin escapar — ver rescueTrappedCenter) o amontonado
+    // contra otro centro (ver rescueCrowdedCenter).
+    if (centerTrappedInZone(p, candidate)) {
       rescueTrappedCenter(p, candidate, original, cx, cz)
-      if (!longBody) pushOutOfTunnelXZ(candidate, dynamicMargin(p) + loopRadiusCapX(p))
-      for (const zone of DECOR_EXCLUSIONS) {
-        const need = zone.radius + loopRadiusCapX(p) + collisionRadius(p)
-        const dx = candidate.x - zone.x
-        const dz = candidate.z - zone.z
-        const dSq = dx * dx + dz * dz
-        if (dSq > 1e-6 && dSq < need * need) {
-          const d = Math.sqrt(dSq)
-          candidate.x = zone.x + (dx / d) * need
-          candidate.z = zone.z + (dz / d) * need
-        }
-      }
-      candidate.x = THREE.MathUtils.clamp(candidate.x, cx[0], cx[1])
-      candidate.y = THREE.MathUtils.clamp(candidate.y, cy[0], cy[1])
-      candidate.z = THREE.MathUtils.clamp(candidate.z, cz[0], cz[1])
+    }
+    if (placed.some((pos) => candidate.distanceTo(pos) < MIN_CENTER_DISTANCE * 0.5)) {
+      rescueCrowdedCenter(p, candidate, original, placed, cx, cz)
     }
     placed.push(candidate)
     result.set(p.id, candidate)
