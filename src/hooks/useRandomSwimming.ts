@@ -170,6 +170,23 @@ function shrinkRange(min: number, max: number, margin: number): [number, number]
 
 type LoopBounds = { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number }
 
+/** Bounds exteriores del Pokémon angostados por su propio margen de tamaño por eje. */
+function loopBoundsOf(pokemon: PokemonData): LoopBounds {
+  const b = pokemon.movement.bounds
+  const outer = b ?? [
+    -AQUARIUM_BOUNDS.x,
+    AQUARIUM_BOUNDS.x,
+    FLOOR_Y,
+    AQUARIUM_BOUNDS.y,
+    -AQUARIUM_BOUNDS.z,
+    AQUARIUM_BOUNDS.z,
+  ]
+  const [minX, maxX] = shrinkRange(outer[0], outer[1], axisMargin(pokemon, 0))
+  const [minY, maxY] = shrinkRange(outer[2], outer[3], axisMargin(pokemon, 1))
+  const [minZ, maxZ] = shrinkRange(outer[4], outer[5], axisMargin(pokemon, 2))
+  return { minX, maxX, minY, maxY, minZ, maxZ }
+}
+
 /**
  * Los 3 cuerpos grandes (mismos de GIRTH_RATIO_BY_ID) tienden a converger en la
  * misma franja horizontal angosta cerca de los extremos del túnel (ver bug doc):
@@ -183,41 +200,124 @@ const Z_BAND_OFFSET_BY_ID = new Map<string, number>([
   ['blastoise', 0.9],
 ])
 
+/**
+ * Rango [min, max] donde puede vivir el centro del lazo dentro de `bounds`:
+ * deja un cuarto de half-range de cada lado para que la elipse quepa.
+ */
+function centerRangeOf(b: LoopBounds): { cx: [number, number]; cy: [number, number]; cz: [number, number] } {
+  const halfX = (b.maxX - b.minX) / 2
+  const halfY = (b.maxY - b.minY) / 2
+  const halfZ = (b.maxZ - b.minZ) / 2
+  return {
+    cx: [b.minX + halfX * 0.25, b.maxX - halfX * 0.25],
+    cy: [b.minY + halfY * 0.25, b.maxY - halfY * 0.25],
+    cz: [b.minZ + halfZ * 0.25, b.maxZ - halfZ * 0.25],
+  }
+}
+
+/**
+ * Espaciado determinístico de centros de lazo (ver
+ * .agents/memory/tasks/aquarium-collision-naturalness.md, ítem 1): los centros
+ * calculados solo desde `initialPosition` quedaban numéricamente cerca entre sí
+ * (17/105 pares a <3.2), y el amontonamiento observado ("Seguir a Gyarados")
+ * concentraba esos pares en las mismas franjas libres del túnel.
+ *
+ * Se computa UNA vez a nivel de módulo, no por frame. Algoritmo greedy en orden
+ * de `pokemon.number`: cada candidato se empuja lejos de los ya colocados hasta
+ * estar a MIN_CENTER_DISTANCE, reclampeando a su propio rango de centro DENTRO
+ * de cada iteración (mismo criterio que `separateFromOthers`: sin el clamp
+ * interno, el push radial se gasta en ejes que el bounds igual revierte).
+ * Pre-clamp del initialPosition (con zBand aplicado) para que el espaciado
+ * arranque desde donde el centro realmente vivirá. No garantía dura — mejora
+ * estadística; el residual lo absorbe `separateFromOthers` en runtime.
+ */
+const MIN_CENTER_DISTANCE = 3.2
+const SPACING_ITERATIONS = 8
+/**
+ * Cap global del radio de lazo en X: sin él, `halfX * 0.7` con bounds anchos
+ * daba radios de hasta ~4.6 (casi todo el tanque), y el espaciado de centros
+ * no se traducía en distribución real — los lazos igual se cruzaban lejos de
+ * sus centros (ver medición en la bug doc de este fix). 2.6 mantiene cada
+ * lazo en la vecindad de su centro espaciado sin vaciar el resto del tanque
+ * (14 lazos de ~5.2 de diámetro cubren los 12.4×7.6 interiores).
+ */
+const MAX_LOOP_RADIUS_X = 2.2
+/**
+ * Caminadores de arena (bounds con Y colapsado: squirtle/psyduck/oshawott/
+ * froakie/manaphy): comparten un único plano, sin separación vertical posible —
+ * el cruce de lazos ahí era el peor del diagnóstico (NN 0.05-0.9). Radio menor
+ * mantiene cada lazo alrededor de su centro espaciado; son criaturas chicas
+ * caminando, el rango reducido no se percibe como menos vivo (bob + waits +
+ * boneSway siguen activos).
+ */
+const WALKER_MAX_LOOP_RADIUS_X = 1.4
+const COLLAPSED_Y_RANGE = 0.5
+
+function computeSpacedCenters(list: PokemonData[]): Map<string, THREE.Vector3> {
+  const ranges = new Map<string, { cx: [number, number]; cy: [number, number]; cz: [number, number] }>()
+  const pre = new Map<string, THREE.Vector3>()
+  for (const p of list) {
+    const { cx, cy, cz } = centerRangeOf(loopBoundsOf(p))
+    ranges.set(p.id, { cx, cy, cz })
+    const ip = p.model.initialPosition
+    pre.set(
+      p.id,
+      new THREE.Vector3(
+        THREE.MathUtils.clamp(ip[0], cx[0], cx[1]),
+        THREE.MathUtils.clamp(ip[1], cy[0], cy[1]),
+        THREE.MathUtils.clamp(ip[2] + (Z_BAND_OFFSET_BY_ID.get(p.id) ?? 0), cz[0], cz[1]),
+      ),
+    )
+  }
+
+  const placed: THREE.Vector3[] = []
+  const result = new Map<string, THREE.Vector3>()
+  for (const p of [...list].sort((a, b) => a.number - b.number)) {
+    const candidate = pre.get(p.id)!.clone()
+    const { cx, cy, cz } = ranges.get(p.id)!
+    for (let iter = 0; iter < SPACING_ITERATIONS; iter++) {
+      let moved = false
+      for (const pos of placed) {
+        const d = candidate.distanceTo(pos)
+        if (d > 0.001 && d < MIN_CENTER_DISTANCE) {
+          const push = candidate.clone().sub(pos).multiplyScalar((MIN_CENTER_DISTANCE - d) / d)
+          candidate.add(push)
+          moved = true
+        }
+      }
+      candidate.x = THREE.MathUtils.clamp(candidate.x, cx[0], cx[1])
+      candidate.y = THREE.MathUtils.clamp(candidate.y, cy[0], cy[1])
+      candidate.z = THREE.MathUtils.clamp(candidate.z, cz[0], cz[1])
+      if (!moved) break
+    }
+    placed.push(candidate)
+    result.set(p.id, candidate)
+  }
+  return result
+}
+
+const SPACED_CENTERS = computeSpacedCenters(POKEMON_LIST)
+
 /** Pasarela circular: cada Pokémon recorre un lazo cerrado propio alrededor de su posición inicial. */
 function buildLoopCurve(pokemon: PokemonData): { curve: THREE.CatmullRomCurve3; bounds: LoopBounds } {
-  const b = pokemon.movement.bounds
-  const outer = b ?? [
-    -AQUARIUM_BOUNDS.x,
-    AQUARIUM_BOUNDS.x,
-    FLOOR_Y,
-    AQUARIUM_BOUNDS.y,
-    -AQUARIUM_BOUNDS.z,
-    AQUARIUM_BOUNDS.z,
-  ]
-  const [minX, maxX] = shrinkRange(outer[0], outer[1], axisMargin(pokemon, 0))
-  const [minY, maxY] = shrinkRange(outer[2], outer[3], axisMargin(pokemon, 1))
-  const [minZ, maxZ] = shrinkRange(outer[4], outer[5], axisMargin(pokemon, 2))
-  const bounds: LoopBounds = { minX, maxX, minY, maxY, minZ, maxZ }
-  // Centro de la curva = initialPosition del Pokémon clampeado a los bounds.
-  // No usar midpoint directo (centraliza a todos en el origen → escena vacía).
-  // No usar initialPosition puro (criaturas con spawn fuera de bounds →
-  // elipse saturada contra pared → tangente inestable → jitter > 90°).
-  // Clamp initialPosition a [min+half, max-half] para que la elipse quepa.
-  const ip = pokemon.model.initialPosition
-  const halfX = (maxX - minX) / 2
-  const halfY = (maxY - minY) / 2
-  const halfZ = (maxZ - minZ) / 2
-  const zBandOffset = Z_BAND_OFFSET_BY_ID.get(pokemon.id) ?? 0
-  const center = new THREE.Vector3(
-    THREE.MathUtils.clamp(ip[0], minX + halfX * 0.25, maxX - halfX * 0.25),
-    THREE.MathUtils.clamp(ip[1], minY + halfY * 0.25, maxY - halfY * 0.25),
-    THREE.MathUtils.clamp(ip[2] + zBandOffset, minZ + halfZ * 0.25, maxZ - halfZ * 0.25),
-  )
+  const bounds = loopBoundsOf(pokemon)
+  // Centro de la curva = centro espaciado por especie (SPACED_CENTERS, calculado
+  // una vez a nivel de módulo desde el initialPosition pre-clampeado). No usar
+  // midpoint directo (centraliza a todos en el origen → escena vacía). No usar
+  // initialPosition puro (spawn fuera de bounds → elipse saturada contra pared →
+  // tangente inestable → jitter > 90°).
+  const center = (SPACED_CENTERS.get(pokemon.id) ?? new THREE.Vector3(...pokemon.model.initialPosition)).clone()
   const seed = pokemon.number
   const spin = seed % 2 === 0 ? 1 : -1
+  const halfX = (bounds.maxX - bounds.minX) / 2
+  const halfY = (bounds.maxY - bounds.minY) / 2
+  const halfZ = (bounds.maxZ - bounds.minZ) / 2
   // ponytail: clampea radios al half-width disponible (defensivo vs bounds
   // angostos como Goldeen Y). Saturación contra pared → tangente inestable.
-  const radiusX = Math.min(2.2 + (seed % 5) * 0.8, halfX * 0.7)
+  const b = pokemon.movement.bounds
+  const isWalker = b !== undefined && b[3] - b[2] < COLLAPSED_Y_RANGE
+  const radiusCap = isWalker ? WALKER_MAX_LOOP_RADIUS_X : MAX_LOOP_RADIUS_X
+  const radiusX = Math.min(2.2 + (seed % 5) * 0.8, halfX * 0.7, radiusCap)
   const radiusZ = Math.min(radiusX * (0.55 + (seed % 3) * 0.15), halfZ * 0.7)
   // ponytail: amplitud Y clampeada al half-height (defensivo vs bounds angostos
   // como Goldeen). Aplicar SWIM_VERTICAL_SWEEP sobre radiusX producía saturación
@@ -240,9 +340,9 @@ function buildLoopCurve(pokemon: PokemonData): { curve: THREE.CatmullRomCurve3; 
     // orientación > 90° en la costura.
     points.push(
       new THREE.Vector3(
-        THREE.MathUtils.clamp(center.x + Math.cos(angle) * radiusX, minX, maxX),
-        THREE.MathUtils.clamp(center.y + Math.sin(angle * 2 + phase) * ampY, minY, maxY),
-        THREE.MathUtils.clamp(center.z + Math.sin(angle) * radiusZ, minZ, maxZ),
+        THREE.MathUtils.clamp(center.x + Math.cos(angle) * radiusX, bounds.minX, bounds.maxX),
+        THREE.MathUtils.clamp(center.y + Math.sin(angle * 2 + phase) * ampY, bounds.minY, bounds.maxY),
+        THREE.MathUtils.clamp(center.z + Math.sin(angle) * radiusZ, bounds.minZ, bounds.maxZ),
       ),
     )
   }
