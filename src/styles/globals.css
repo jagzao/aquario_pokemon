@@ -12,7 +12,7 @@
   --danger: #f87171;
   --type-water: #22d3ee;
   --type-flying: #60a5fa;
-  --mono: ui-monospace, 'SFMono-Regular', 'Consolas', monospace;
+  --mono: ui-monospace, "SFMono-Regular", "Consolas", monospace;
   --hud-cut: 12px;
   color-scheme: dark;
 }
@@ -38,11 +38,31 @@ html {
 
 body {
   background:
-    repeating-linear-gradient(0deg, rgba(34, 211, 238, 0.045) 0px, transparent 1px, transparent 38px),
-    repeating-linear-gradient(90deg, rgba(34, 211, 238, 0.045) 0px, transparent 1px, transparent 38px),
-    radial-gradient(70% 60% at 50% 0%, var(--background-mid) 0%, var(--background-deep) 70%);
+    repeating-linear-gradient(
+      0deg,
+      rgba(34, 211, 238, 0.045) 0px,
+      transparent 1px,
+      transparent 38px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(34, 211, 238, 0.045) 0px,
+      transparent 1px,
+      transparent 38px
+    ),
+    radial-gradient(
+      70% 60% at 50% 0%,
+      var(--background-mid) 0%,
+      var(--background-deep) 70%
+    );
   color: var(--text);
-  font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family:
+    "Manrope",
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -70,7 +90,7 @@ a {
 }
 
 .app::before {
-  content: '';
+  content: "";
   position: fixed;
   inset: 0;
   left: 0;
@@ -123,7 +143,9 @@ a {
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
-  padding: max(1rem, env(safe-area-inset-top)) max(1.1rem, env(safe-area-inset-right)) 1rem max(1.1rem, env(safe-area-inset-left));
+  padding: max(1rem, env(safe-area-inset-top))
+    max(1.1rem, env(safe-area-inset-right)) 1rem
+    max(1.1rem, env(safe-area-inset-left));
   pointer-events: none;
 }
 
@@ -136,12 +158,21 @@ a {
   align-items: center;
   gap: 0.55rem;
   padding: 0.45rem 0.9rem 0.45rem 0.75rem;
-  clip-path: polygon(var(--hud-cut) 0, 100% 0, 100% calc(100% - var(--hud-cut)), calc(100% - var(--hud-cut)) 100%, 0 100%, 0 var(--hud-cut));
+  clip-path: polygon(
+    var(--hud-cut) 0,
+    100% 0,
+    100% calc(100% - var(--hud-cut)),
+    calc(100% - var(--hud-cut)) 100%,
+    0 100%,
+    0 var(--hud-cut)
+  );
   background: var(--surface);
   border: 1px solid var(--border);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  transition: opacity 0.25s ease, transform 0.25s ease;
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease;
 }
 
 .hud-brand h1 {
@@ -169,7 +200,8 @@ a {
 }
 
 @keyframes status-pulse {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 0.55;
     transform: scale(0.9);
   }
@@ -184,7 +216,14 @@ a {
   align-items: center;
   gap: 0.5rem;
   padding: 0.35rem;
-  clip-path: polygon(var(--hud-cut) 0, 100% 0, 100% calc(100% - var(--hud-cut)), calc(100% - var(--hud-cut)) 100%, 0 100%, 0 var(--hud-cut));
+  clip-path: polygon(
+    var(--hud-cut) 0,
+    100% 0,
+    100% calc(100% - var(--hud-cut)),
+    calc(100% - var(--hud-cut)) 100%,
+    0 100%,
+    0 var(--hud-cut)
+  );
   background: var(--surface);
   border: 1px solid var(--border);
   backdrop-filter: blur(10px);
@@ -209,7 +248,11 @@ a {
   border-radius: 50%;
   border: 1px solid transparent;
   color: var(--muted);
-  transition: color 0.2s, border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    background-color 0.2s,
+    box-shadow 0.2s;
 }
 
 .icon-button:hover,
@@ -241,7 +284,14 @@ a {
   color: var(--muted);
   background: var(--surface);
   border: 1px solid var(--border);
-  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  clip-path: polygon(
+    10px 0,
+    100% 0,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    0 100%,
+    0 10px
+  );
   padding: 0.45rem 1.1rem;
   pointer-events: none;
   animation: hint-pulse 2.8s ease-in-out infinite;
@@ -279,13 +329,18 @@ a {
   overflow: visible;
   scroll-behavior: smooth;
   padding: 0.4rem 0.6rem;
-  /* Altura = altura original del avatar (2.2rem) + paddings ajustados. */
-  clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+  /* Recorte de esquinas del dock. border-radius (no clip-path): clip-path
+     recorta también los avatares magnificados (3.5x) que escapan hacia
+     arriba del contenedor — con overflow visible, border-radius solo
+     redondea el fondo, deja escapar a los hijos. */
+  border-radius: 16px;
   background: rgba(4, 12, 22, 0.5);
   border: 1px solid rgba(34, 211, 238, 0.22);
   backdrop-filter: blur(18px) saturate(1.4);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow: 0 0 30px rgba(34, 211, 238, 0.1), 0 10px 30px rgba(0, 0, 0, 0.4);
+  box-shadow:
+    0 0 30px rgba(34, 211, 238, 0.1),
+    0 10px 30px rgba(0, 0, 0, 0.4);
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -323,15 +378,25 @@ a {
   place-items: center;
   width: 2.2rem;
   height: 2.2rem;
-  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  clip-path: polygon(
+    6px 0,
+    100% 0,
+    100% calc(100% - 6px),
+    calc(100% - 6px) 100%,
+    0 100%,
+    0 6px
+  );
   /* Origen abajo-centro: el avatar "crece hacia arriba" como dock macOS. */
   transform-origin: bottom center;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(34, 211, 238, 0.35);
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.4),
+    inset 0 0 0 1px rgba(34, 211, 238, 0.35);
   /* ponytail: ZOOM OUT con ease-in (lento al inicio, rápido al final).
      cubic-bezier(0.42, 0, 1, 1) = ease-in cuádrico, 0.7s de duración.
      El :hover sobreescribe con ease-out para el zoom IN (entrada suave). */
-  transition: transform 0.7s cubic-bezier(0.42, 0, 1, 1),
-              box-shadow 0.7s cubic-bezier(0.42, 0, 1, 1);
+  transition:
+    transform 0.7s cubic-bezier(0.42, 0, 1, 1),
+    box-shadow 0.7s cubic-bezier(0.42, 0, 1, 1);
   overflow: hidden;
   background-size: cover;
   background-position: center;
@@ -342,9 +407,12 @@ a {
 .dock-item:hover:not(.disabled) .dock-avatar {
   transform: scale(3.5) translateY(-6px);
   z-index: 30;
-  box-shadow: 0 0 30px rgba(34, 211, 238, 0.45), inset 0 0 0 1px rgba(34, 211, 238, 0.5);
-  transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1),
-              box-shadow 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+  box-shadow:
+    0 0 30px rgba(34, 211, 238, 0.45),
+    inset 0 0 0 1px rgba(34, 211, 238, 0.5);
+  transition:
+    transform 0.5s cubic-bezier(0.25, 1, 0.5, 1),
+    box-shadow 0.5s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 /* Selected: pequeña escala base + ring cian */
@@ -475,11 +543,17 @@ a {
   align-items: center;
   justify-content: center;
   gap: 1.25rem;
-  background: radial-gradient(ellipse at 50% 0%, #06243d 0%, var(--background-deep) 60%);
+  background: radial-gradient(
+    ellipse at 50% 0%,
+    #06243d 0%,
+    var(--background-deep) 60%
+  );
   color: var(--text);
   text-align: center;
   padding: 2rem;
-  transition: opacity 0.7s ease, visibility 0.7s ease;
+  transition:
+    opacity 0.7s ease,
+    visibility 0.7s ease;
 }
 
 .loading-screen.hidden {
@@ -542,7 +616,11 @@ a {
   position: absolute;
   bottom: -2rem;
   border-radius: 50%;
-  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.04));
+  background: radial-gradient(
+    circle at 30% 30%,
+    rgba(255, 255, 255, 0.18),
+    rgba(255, 255, 255, 0.04)
+  );
   animation: rise 8s linear infinite;
 }
 
@@ -561,7 +639,11 @@ a {
   padding: 2rem;
   text-align: center;
   color: var(--muted);
-  background: radial-gradient(ellipse at 50% 0%, #06243d, var(--background-deep));
+  background: radial-gradient(
+    ellipse at 50% 0%,
+    #06243d,
+    var(--background-deep)
+  );
 }
 
 .unsupported h1 {
@@ -579,7 +661,14 @@ a {
   gap: 0.75rem;
   background: var(--surface-strong);
   border: 1px solid var(--border);
-  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  clip-path: polygon(
+    12px 0,
+    100% 0,
+    100% calc(100% - 12px),
+    calc(100% - 12px) 100%,
+    0 100%,
+    0 12px
+  );
   padding: 0.7rem 1.1rem;
   font-size: 0.85rem;
   z-index: 100;
@@ -609,7 +698,14 @@ a {
   position: relative;
   background: var(--surface-strong);
   border: 1px solid var(--border);
-  clip-path: polygon(20px 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%, 0 20px);
+  clip-path: polygon(
+    20px 0,
+    100% 0,
+    100% calc(100% - 20px),
+    calc(100% - 20px) 100%,
+    0 100%,
+    0 20px
+  );
   padding: 1.5rem;
   max-width: 32rem;
   width: 100%;
@@ -669,7 +765,9 @@ a {
 
 @media (max-width: 768px) {
   .hud {
-    padding: max(0.7rem, env(safe-area-inset-top)) max(0.7rem, env(safe-area-inset-right)) 0.5rem max(0.7rem, env(safe-area-inset-left));
+    padding: max(0.7rem, env(safe-area-inset-top))
+      max(0.7rem, env(safe-area-inset-right)) 0.5rem
+      max(0.7rem, env(safe-area-inset-left));
   }
 
   .hud-brand h1 {
