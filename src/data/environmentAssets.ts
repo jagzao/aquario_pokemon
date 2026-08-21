@@ -11,6 +11,14 @@ export type EnvironmentAsset = {
   mobileVisible: boolean
   /** Si es falso, el asset no participa en raycasting. */
   interactive?: boolean
+  /**
+   * Radio de exclusión XZ (cilindro) para colisión de Pokémon (ver
+   * pushOutOfDecor en useRandomSwimming.ts). Solo en props grandes/altos donde
+   * el clipping se nota; coral chico/anémona/plantas lo omiten a propósito.
+   * Calibrado contra el AABB mundial real del asset ya posicionado
+   * (wreck: 4.63×5.71 XZ, chest: 0.5×0.48).
+   */
+  collisionRadius?: number
 }
 
 export const ENVIRONMENT_ASSETS: EnvironmentAsset[] = [
@@ -25,6 +33,7 @@ export const ENVIRONMENT_ASSETS: EnvironmentAsset[] = [
     rotation: [Math.PI * 0.03, Math.PI * 0.15, -Math.PI * 0.04],
     position: [-4.2, -2.55, -2.6],
     mobileVisible: true,
+    collisionRadius: 2.9,
   },
   // Small chest near wreck as discoverable accent
   {
@@ -38,6 +47,7 @@ export const ENVIRONMENT_ASSETS: EnvironmentAsset[] = [
     position: [-2.9, -2.58, -1.6],
     mobileVisible: true,
     interactive: false,
+    collisionRadius: 0.5,
   },
   // Midground left — anemone + small coral cluster
   {
@@ -122,6 +132,7 @@ export const ENVIRONMENT_ASSETS: EnvironmentAsset[] = [
     rotation: [0, -Math.PI * 0.25, 0],
     position: [4.6, -2.3, -3.0],
     mobileVisible: true,
+    collisionRadius: 2.2,
   },
   {
     id: 'reef-right-back',
@@ -133,9 +144,12 @@ export const ENVIRONMENT_ASSETS: EnvironmentAsset[] = [
     rotation: [0, Math.PI * 0.4, 0],
     position: [5.2, -2.4, -1.8],
     mobileVisible: false,
+    collisionRadius: 1.6,
   },
   {
-    id: 'coral-right-01',
+    // Ojo: este id era 'coral-right-01' duplicado del asset activo de arriba —
+    // renombrado a 'reef-right-03' (rompía cualquier lookup por id).
+    id: 'reef-right-03',
     path: '/models/environment/optimized/reef-03.glb',
     source: 'minipoly',
     licenseId: 'minipoly-reef-03',
@@ -144,6 +158,7 @@ export const ENVIRONMENT_ASSETS: EnvironmentAsset[] = [
     rotation: [0, Math.PI * 0.15, 0],
     position: [3.4, -2.5, 0.8],
     mobileVisible: true,
+    collisionRadius: 1.0,
   },
   */
 ]

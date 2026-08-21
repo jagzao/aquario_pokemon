@@ -90,6 +90,7 @@ export function AquariumCanvas({
         const w = window as unknown as {
           __aquariumScene?: THREE.Scene
           __getPokemonWorldBox?: (id: string) => { min: number[]; max: number[] } | null
+          __getDecorWorldBox?: (id: string) => { min: number[]; max: number[] } | null
           __getBoneRotation?: (id: string, boneName: string) => number | null
           __clickPokemon?: (id: string) => boolean
           __getCameraT?: () => number
@@ -106,6 +107,16 @@ export function AquariumCanvas({
           const obj = state.scene.getObjectByName(id)
           if (!obj) return null
           const box = new THREE.Box3().setFromObject(obj)
+          return { min: box.min.toArray(), max: box.max.toArray() }
+        }
+        // Caja mundial de un asset de decoración por id (EnvironmentAssetModel
+        // nombra su grupo con asset.id). Para tests e2e de clearance, mismo
+        // patrón que __getPokemonWorldBox.
+        w.__getDecorWorldBox = (id) => {
+          const obj = state.scene.getObjectByName(id)
+          if (!obj) return null
+          const box = new THREE.Box3().setFromObject(obj)
+          if (box.isEmpty()) return null
           return { min: box.min.toArray(), max: box.max.toArray() }
         }
         w.__clickPokemon = (id) => {

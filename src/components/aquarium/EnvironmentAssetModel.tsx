@@ -8,6 +8,7 @@ export function EnvironmentAssetModel({ asset }: { asset: EnvironmentAsset }) {
   const { scene } = useGLTF(asset.path)
   const cloned = useMemo(() => {
     const c = scene.clone()
+    c.name = asset.id
     // ponytail: cloned scene shares geometry/material with cached GLTF; safe for static env assets.
     c.scale.setScalar(asset.scale)
     c.rotation.set(...asset.rotation)

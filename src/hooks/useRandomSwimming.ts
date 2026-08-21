@@ -3,7 +3,8 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { PokemonData } from '../types/pokemon'
 import { AQUARIUM_BOUNDS, FLOOR_Y, POKEMON_LIST } from '../data/pokemon'
-import { pushOutOfTunnelXZ, pushBodyOutOfTunnel } from '../behaviors/tunnelPath'
+import { ENVIRONMENT_ASSETS } from '../data/environmentAssets'
+import { pushOutOfTunnelXZ, pushBodyOutOfTunnel, closestAxisPoint, TUNNEL_CLEAR_RADIUS } from '../behaviors/tunnelPath'
 import { movementRotation } from '../utils/movementOrientation'
 
 const MOVEMENT_START_DELAY = 1.7 // segundos de quietud inicial
@@ -97,6 +98,99 @@ function effectiveRadius(id: string, baseRadius: number, forward: THREE.Vector3 
 
 const tmpSeparation = new THREE.Vector3()
 const tmpDir = new THREE.Vector3()
+
+/**
+ * Zonas de exclusión de decoración estática (ítem 2 de
+ * .agents/memory/tasks/aquarium-collision-naturalness.md): cilindros XZ por
+ * cada asset con collisionRadius. La posición de la zona replica el
+ * desplazamiento que EnvironmentAssetModel aplica al renderizar
+ * (pushOutOfTunnelXZ con margen 0.6) — usar la position cruda del data daba un
+ * centro equivocado (wreck: data [-4.2,-2.6] vs real [-3.89,-1.36]).
+ */
+const DECOR_EXCLUSIONS = ENVIRONMENT_ASSETS.filter((a) => a.collisionRadius !== undefined).map((a) => {
+  const pos = new THREE.Vector3(...a.position)
+  pushOutOfTunnelXZ(pos, 0.6)
+  return { x: pos.x, z: pos.z, radius: a.collisionRadius! }
+})
+
+// Las zonas pueden solaparse entre sí (wreck/chest están a ~1.6 u): un push
+// fuera de una puede meter dentro de la otra — mini-loop de relajación, mismo
+// criterio que separateFromOthers (el spec anticipa este caso).
+const DECOR_PUSH_ITERATIONS = 3
+
+const tmpDecorAxis = new THREE.Vector3()
+
+/**
+ * Empuja `pos` fuera de los cilindros de exclusión de la decoración (solo XZ,
+ * mismo patrón que pushOutOfTunnelXZ). `margin` es el radio de colisión del
+ * Pokémon en la dirección de cada zona (effectiveRadius anisotrópico para los
+ * cuerpos largos: lateral reducido por girthRatio, longitudinal completo).
+ *
+ * Conflicto geométrico resuelto: las zonas lindan con el corredor del túnel
+ * (el wreck quedó a ~2.0 del eje tras su propio push-out, y su radio de
+ * exclusión 2.9 se mete dentro del corredor). Un push radial puro fuera de la
+ * zona puede aterrizar dentro del corredor (medido: oshawott a -0.54 del
+ * vidrio), y el push del túnel corre ANTES — su corrección se perdería. Si el
+ * destino radial invade el corredor, se desliza al punto de intersección de
+ * ambos círculos (zona ∩ corredor), que satisface las dos restricciones a la
+ * vez; si no existen (casos degenerados), el push radial gana (prioridad:
+ * no atravesar la decoración, el residual de túnel ya tiene tolerancia
+ * documentada en pokemon-tunnel-clearance.spec.ts).
+ */
+function pushOutOfDecor(pos: THREE.Vector3, pokemon: PokemonData, forward: THREE.Vector3 | undefined): void {
+  const baseRadius = collisionRadius(pokemon)
+  const corridorMin = TUNNEL_CLEAR_RADIUS + dynamicMargin(pokemon)
+  for (let iter = 0; iter < DECOR_PUSH_ITERATIONS; iter++) {
+    let corrected = false
+    for (const zone of DECOR_EXCLUSIONS) {
+      const dx = pos.x - zone.x
+      const dz = pos.z - zone.z
+      const distSq = dx * dx + dz * dz
+      const margin = effectiveRadius(pokemon.id, baseRadius, forward, tmpDir.set(dx, 0, dz))
+      const minDist = zone.radius + margin
+      if (distSq <= 1e-6 || distSq >= minDist * minDist) continue
+
+      const dist = Math.sqrt(distSq)
+      let targetX = zone.x + (dx / dist) * minDist
+      let targetZ = zone.z + (dz / dist) * minDist
+
+      // ¿El destino radial invade el corredor del túnel? Deslizar a la
+      // intersección de círculos zona-corredor (en XZ, alrededor del punto
+      // del eje más cercano al destino).
+      closestAxisPoint(new THREE.Vector3(targetX, pos.y, targetZ), tmpDecorAxis)
+      const axDx = targetX - tmpDecorAxis.x
+      const axDz = targetZ - tmpDecorAxis.z
+      if (Math.hypot(axDx, axDz) < corridorMin) {
+        // Intersección de C1=(zone, r1=minDist) con C2=(axisPoint, r2=corridorMin)
+        const c2x = tmpDecorAxis.x - zone.x
+        const c2z = tmpDecorAxis.z - zone.z
+        const d = Math.hypot(c2x, c2z)
+        if (d > 1e-4) {
+          const a = (minDist * minDist - corridorMin * corridorMin + d * d) / (2 * d)
+          const hSq = minDist * minDist - a * a
+          if (hSq >= 0) {
+            const h = Math.sqrt(hSq)
+            const bx = zone.x + (c2x / d) * a
+            const bz = zone.z + (c2z / d) * a
+            const px = -c2z / d
+            const pz = c2x / d
+            // De los dos puntos, el más cercano a la posición actual.
+            const p1 = { x: bx + px * h, z: bz + pz * h }
+            const p2 = { x: bx - px * h, z: bz - pz * h }
+            const best = Math.hypot(p1.x - pos.x, p1.z - pos.z) <= Math.hypot(p2.x - pos.x, p2.z - pos.z) ? p1 : p2
+            targetX = best.x
+            targetZ = best.z
+          }
+        }
+      }
+      pos.x = targetX
+      pos.z = targetZ
+      corrected = true
+    }
+    if (!corrected) break
+  }
+}
+
 // Varios vecinos solapados a la vez (ej. Gyarados entre Lapras y Vaporeon) necesitan
 // más de una pasada para resolverse: corregir contra el primero puede meter al grupo
 // dentro del radio del segundo. Iterar converge sin necesitar coordinación entre
@@ -253,6 +347,103 @@ const MAX_LOOP_RADIUS_X = 2.2
 const WALKER_MAX_LOOP_RADIUS_X = 1.4
 const COLLAPSED_Y_RANGE = 0.5
 
+/** Cap X del radio de lazo para esta especie (caminadores vs nadadores). */
+function loopRadiusCapX(pokemon: PokemonData): number {
+  const b = pokemon.movement.bounds
+  return b !== undefined && b[3] - b[2] < COLLAPSED_Y_RANGE ? WALKER_MAX_LOOP_RADIUS_X : MAX_LOOP_RADIUS_X
+}
+
+/**
+ * Empuja `candidate` (centro de lazo) fuera de los volúmenes estáticos
+ * excluidos (túnel y decoración), reclampeando a su rango de centro en cada
+ * paso. Los cuerpos largos (BODY_HALF_LENGTH_BY_ID) se saltan la exclusión del
+ * túnel: su margen dinámico (~3.8) + radio de lazo exiliaría el centro a los
+ * extremos del tanque; sus sondas cabeza/cola por frame ya manejan el corredor.
+ * Devuelve true si sigue dentro de alguna zona de decoración (trapped).
+ */
+function pushCenterOutOfStaticVolumes(
+  pokemon: PokemonData,
+  candidate: THREE.Vector3,
+  cx: [number, number],
+  cy: [number, number],
+  cz: [number, number],
+): boolean {
+  const loopR = loopRadiusCapX(pokemon)
+  const colR = collisionRadius(pokemon)
+  const longBody = BODY_HALF_LENGTH_BY_ID.has(pokemon.id)
+  for (let iter = 0; iter < SPACING_ITERATIONS; iter++) {
+    let moved = false
+    if (!longBody) {
+      const before = candidate.clone()
+      pushOutOfTunnelXZ(candidate, dynamicMargin(pokemon) + loopR)
+      if (candidate.distanceToSquared(before) > 1e-8) moved = true
+    }
+    for (const zone of DECOR_EXCLUSIONS) {
+      const need = zone.radius + loopR + colR
+      const dx = candidate.x - zone.x
+      const dz = candidate.z - zone.z
+      const dSq = dx * dx + dz * dz
+      if (dSq > 1e-6 && dSq < need * need) {
+        const d = Math.sqrt(dSq)
+        candidate.x = zone.x + (dx / d) * need
+        candidate.z = zone.z + (dz / d) * need
+        moved = true
+      }
+    }
+    candidate.x = THREE.MathUtils.clamp(candidate.x, cx[0], cx[1])
+    candidate.y = THREE.MathUtils.clamp(candidate.y, cy[0], cy[1])
+    candidate.z = THREE.MathUtils.clamp(candidate.z, cz[0], cz[1])
+    if (!moved) break
+  }
+  let trapped = false
+  for (const zone of DECOR_EXCLUSIONS) {
+    const need = zone.radius + loopR + colR
+    if (Math.hypot(candidate.x - zone.x, candidate.z - zone.z) < need - 0.01) trapped = true
+  }
+  return trapped
+}
+
+/**
+ * Rescate de centros atrapados (caso borde del spec ítem 2): cuando TODO el
+ * rango de movimiento de un Pokémon queda dentro de una zona de decoración
+ * (medido: oshawott, cuyo lazo entero caía dentro de la zona del naufragio),
+ * el push radial + clamp oscila contra la pared sin escapar (el push siempre
+ * apunta radial). Búsqueda angular determinística sobre el borde de la zona:
+ * el primer ángulo (de 24) que quede dentro del rango del centro y fuera de
+ * TODAS las zonas, más cercano a la posición original, gana.
+ */
+function rescueTrappedCenter(
+  pokemon: PokemonData,
+  candidate: THREE.Vector3,
+  original: THREE.Vector3,
+  cx: [number, number],
+  cz: [number, number],
+): void {
+  const loopR = loopRadiusCapX(pokemon)
+  const colR = collisionRadius(pokemon)
+  let best: THREE.Vector3 | null = null
+  let bestDist = Infinity
+  for (const zone of DECOR_EXCLUSIONS) {
+    const need = zone.radius + loopR + colR
+    for (let i = 0; i < 24; i++) {
+      const ang = (i / 24) * Math.PI * 2
+      const px = zone.x + Math.cos(ang) * need
+      const pz = zone.z + Math.sin(ang) * need
+      if (px < cx[0] || px > cx[1] || pz < cz[0] || pz > cz[1]) continue
+      const insideOther = DECOR_EXCLUSIONS.some(
+        (o) => Math.hypot(px - o.x, pz - o.z) < o.radius + loopR + colR - 0.01,
+      )
+      if (insideOther) continue
+      const d = Math.hypot(px - original.x, pz - original.z)
+      if (d < bestDist) {
+        bestDist = d
+        best = new THREE.Vector3(px, candidate.y, pz)
+      }
+    }
+  }
+  if (best) candidate.copy(best)
+}
+
 function computeSpacedCenters(list: PokemonData[]): Map<string, THREE.Vector3> {
   const ranges = new Map<string, { cx: [number, number]; cy: [number, number]; cz: [number, number] }>()
   const pre = new Map<string, THREE.Vector3>()
@@ -275,20 +466,52 @@ function computeSpacedCenters(list: PokemonData[]): Map<string, THREE.Vector3> {
   for (const p of [...list].sort((a, b) => a.number - b.number)) {
     const candidate = pre.get(p.id)!.clone()
     const { cx, cy, cz } = ranges.get(p.id)!
-    for (let iter = 0; iter < SPACING_ITERATIONS; iter++) {
-      let moved = false
-      for (const pos of placed) {
-        const d = candidate.distanceTo(pos)
-        if (d > 0.001 && d < MIN_CENTER_DISTANCE) {
-          const push = candidate.clone().sub(pos).multiplyScalar((MIN_CENTER_DISTANCE - d) / d)
-          candidate.add(push)
-          moved = true
+    const original = candidate.clone()
+    // Rondas (exclusión estática → espaciado entre especies): correr la
+    // exclusión solo al principio y el espaciado después puede devolver el
+    // centro a una zona (y viceversa) — alternar ambos converge (medido: sin
+    // esto, 4 caminadores quedaban a NN<1 simultáneos en el piso libre).
+    const longBody = BODY_HALF_LENGTH_BY_ID.has(p.id)
+    for (let round = 0; round < 3; round++) {
+      const before = candidate.clone()
+      pushCenterOutOfStaticVolumes(p, candidate, cx, cy, cz)
+      for (let iter = 0; iter < SPACING_ITERATIONS; iter++) {
+        let moved = false
+        for (const pos of placed) {
+          const d = candidate.distanceTo(pos)
+          if (d > 0.001 && d < MIN_CENTER_DISTANCE) {
+            const push = candidate.clone().sub(pos).multiplyScalar((MIN_CENTER_DISTANCE - d) / d)
+            candidate.add(push)
+            moved = true
+          }
+        }
+        candidate.x = THREE.MathUtils.clamp(candidate.x, cx[0], cx[1])
+        candidate.y = THREE.MathUtils.clamp(candidate.y, cy[0], cy[1])
+        candidate.z = THREE.MathUtils.clamp(candidate.z, cz[0], cz[1])
+        if (!moved) break
+      }
+      if (candidate.distanceToSquared(before) < 1e-8) break
+    }
+    // Cierre: exclusión estática primero (restricción dura contra volumen
+    // fijo), rescate si quedó atrapado, y una última pasada por si el rescate
+    // dejó un residual contra otra zona.
+    if (pushCenterOutOfStaticVolumes(p, candidate, cx, cy, cz)) {
+      rescueTrappedCenter(p, candidate, original, cx, cz)
+      if (!longBody) pushOutOfTunnelXZ(candidate, dynamicMargin(p) + loopRadiusCapX(p))
+      for (const zone of DECOR_EXCLUSIONS) {
+        const need = zone.radius + loopRadiusCapX(p) + collisionRadius(p)
+        const dx = candidate.x - zone.x
+        const dz = candidate.z - zone.z
+        const dSq = dx * dx + dz * dz
+        if (dSq > 1e-6 && dSq < need * need) {
+          const d = Math.sqrt(dSq)
+          candidate.x = zone.x + (dx / d) * need
+          candidate.z = zone.z + (dz / d) * need
         }
       }
       candidate.x = THREE.MathUtils.clamp(candidate.x, cx[0], cx[1])
       candidate.y = THREE.MathUtils.clamp(candidate.y, cy[0], cy[1])
       candidate.z = THREE.MathUtils.clamp(candidate.z, cz[0], cz[1])
-      if (!moved) break
     }
     placed.push(candidate)
     result.set(p.id, candidate)
@@ -314,10 +537,7 @@ function buildLoopCurve(pokemon: PokemonData): { curve: THREE.CatmullRomCurve3; 
   const halfZ = (bounds.maxZ - bounds.minZ) / 2
   // ponytail: clampea radios al half-width disponible (defensivo vs bounds
   // angostos como Goldeen Y). Saturación contra pared → tangente inestable.
-  const b = pokemon.movement.bounds
-  const isWalker = b !== undefined && b[3] - b[2] < COLLAPSED_Y_RANGE
-  const radiusCap = isWalker ? WALKER_MAX_LOOP_RADIUS_X : MAX_LOOP_RADIUS_X
-  const radiusX = Math.min(2.2 + (seed % 5) * 0.8, halfX * 0.7, radiusCap)
+  const radiusX = Math.min(2.2 + (seed % 5) * 0.8, halfX * 0.7, loopRadiusCapX(pokemon))
   const radiusZ = Math.min(radiusX * (0.55 + (seed % 3) * 0.15), halfZ * 0.7)
   // ponytail: amplitud Y clampeada al half-height (defensivo vs bounds angostos
   // como Goldeen). Aplicar SWIM_VERTICAL_SWEEP sobre radiusX producía saturación
@@ -440,12 +660,15 @@ export function useRandomSwimming(
       // Cuerpos largos: sondea cabeza/cola, puede mover también en Y — reclampear
       // los 3 ejes (no solo X/Z como el resto) antes de terminar el frame.
       pushBodyOutOfTunnel(group, halfLength, dynamicMargin(pokemon))
+      pushOutOfDecor(group.position, pokemon, facing)
       group.position.x = THREE.MathUtils.clamp(group.position.x, b.minX, b.maxX)
       group.position.y = THREE.MathUtils.clamp(group.position.y, b.minY, b.maxY)
       group.position.z = THREE.MathUtils.clamp(group.position.z, b.minZ, b.maxZ)
     } else {
       // Exclusión del túnel para el resto: nada dentro del corredor horizontal.
       pushOutOfTunnelXZ(group.position, dynamicMargin(pokemon))
+      // Exclusión de decoración estática (wreck/chest): nada dentro de sus cilindros.
+      pushOutOfDecor(group.position, pokemon, facing)
       group.position.x = THREE.MathUtils.clamp(group.position.x, b.minX, b.maxX)
       group.position.z = THREE.MathUtils.clamp(group.position.z, b.minZ, b.maxZ)
     }
