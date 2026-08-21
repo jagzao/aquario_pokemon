@@ -18,7 +18,9 @@ export function ProceduralPokemonFallback({ pokemon }: { pokemon: PokemonData })
 
   if (pokemon.id === 'gyarados') {
     return (
-      <group>
+      // forwardAxis:'z' asume la cara en +Z local; esta geometría la tiene en -Z, así
+      // que se gira 180° en Y (simétrica en X, el espejo no se nota) para no nadar de cola.
+      <group rotation={[0, Math.PI, 0]}>
         {/* Cuerpo serpenteante por segmentos */}
         {[0, 1, 2, 3, 4].map((i) => (
           <mesh key={i} position={[0, Math.sin(i * 1.1) * 0.15, i * 0.55]}>
@@ -50,7 +52,7 @@ export function ProceduralPokemonFallback({ pokemon }: { pokemon: PokemonData })
 
   if (pokemon.id === 'psyduck') {
     return (
-      <group>
+      <group rotation={[0, Math.PI, 0]}>
         <mesh>
           <sphereGeometry args={[0.5, 16, 16]} />
           <meshStandardMaterial color="#f2c94c" roughness={0.7} />
@@ -79,7 +81,7 @@ export function ProceduralPokemonFallback({ pokemon }: { pokemon: PokemonData })
 
   if (pokemon.id === 'squirtle') {
     return (
-      <group>
+      <group rotation={[0, Math.PI, 0]}>
         {/* Caparazón */}
         <mesh position={[0, 0, 0.12]}>
           <sphereGeometry args={[0.42, 14, 14]} />
@@ -119,7 +121,7 @@ export function ProceduralPokemonFallback({ pokemon }: { pokemon: PokemonData })
   const bodyColor = FALLBACK_TYPE_COLORS[pokemon.types[0]] ?? '#5aa9d6'
   const scale = pokemon.model.targetSize
   return (
-    <group scale={scale}>
+    <group scale={scale} rotation={[0, Math.PI, 0]}>
       <mesh position={[0, 0, 0]}>
         <capsuleGeometry args={[0.28, 0.4, 8, 12]} />
         <meshStandardMaterial color={bodyColor} roughness={0.55} />

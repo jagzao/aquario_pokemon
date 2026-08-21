@@ -69,7 +69,7 @@ export function TunnelCameraController({
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'BUTTON'].includes(e.target.tagName)) return
+      if (e.target instanceof HTMLElement && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return
       keys.current.add(e.key.toLowerCase())
     }
     const upKey = (e: KeyboardEvent) => keys.current.delete(e.key.toLowerCase())

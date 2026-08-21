@@ -60,7 +60,7 @@ export function UnderwaterLightRays() {
           scale={[r.width, AQUARIUM_BOUNDS.y * r.heightMul, r.width]}
         >
           <meshBasicMaterial
-            color="#dbeeff"
+            color="#bdf0ff"
             transparent
             opacity={r.baseOpacity}
             depthWrite={false}

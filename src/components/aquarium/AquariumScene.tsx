@@ -63,15 +63,18 @@ export function AquariumScene({
 
   return (
     <>
-      <color attach="background" args={['#03152b']} />
-      {/* Fog denso: fondo de pecera gigante, gradiente de profundidad. */}
-      <fog attach="fog" args={['#0a3a66', 6, 26]} />
+      {/* Paleta HUD Holográfico (globals.css): --background-deep/--background-mid,
+          mismo gradiente que ya usa el fondo 2D — el vacío del túnel se siente
+          como continuación literal de la página, no como una escena aparte. */}
+      <color attach="background" args={['#01050b']} />
+      <fog attach="fog" args={['#062334', 6, 26]} />
 
-      {/* Cielo submarino: hemi brillante + dir desde arriba con sombras suaves. */}
-      <hemisphereLight color="#bfe9ff" groundColor="#0a1f3a" intensity={1.1} />
-      <ambientLight color="#5d8fc4" intensity={0.25} />
+      {/* Cielo submarino: hemi + dir desde arriba, sesgados a cian. La luz clave
+          se mantiene casi blanca (solo sesgo cian sutil) para no aplanar el volumen. */}
+      <hemisphereLight color="#7fe9f5" groundColor="#01050b" intensity={1.1} />
+      <ambientLight color="#3b82f6" intensity={0.25} />
       <directionalLight
-        color="#eaf6ff"
+        color="#dffbff"
         intensity={2.0}
         position={[1.5, 11, 3]}
         castShadow
@@ -87,9 +90,9 @@ export function AquariumScene({
         shadow-normalBias={0.04}
       />
       {/* Fill frío desde lateral izquierdo para leer siluetas. */}
-      <directionalLight color="#7fb6dc" intensity={0.45} position={[-6, 2, 4]} />
+      <directionalLight color="#3b82f6" intensity={0.45} position={[-6, 2, 4]} />
       {/* Punto fondo: evita que lejanía quede negra. */}
-      <pointLight color="#2b5f96" intensity={1.0} position={[0, -0.5, -5]} distance={18} />
+      <pointLight color="#0e7a94" intensity={1.0} position={[0, -0.5, -5]} distance={18} />
 
       <UnderwaterBackdrop />
       <EnvironmentModels quality={quality} />
@@ -119,6 +122,7 @@ export function AquariumScene({
           pokemon={p}
           selected={selectedId === p.id}
           reducedMotion={quality.reducedMotion}
+          isMobile={quality.isMobile}
           onSelect={onSelect}
           onRegister={handleRegister}
           onBroken={onModelBroken}

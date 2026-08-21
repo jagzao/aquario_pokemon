@@ -15,7 +15,7 @@ export function TunnelFloorSign() {
   }, [])
 
   return (
-    <group position={position} rotation={[-Math.PI / 2, 0, yaw]}>
+    <group position={position} rotation={[-Math.PI / 2, 0, yaw + Math.PI]}>
       <Html transform occlude={false} distanceFactor={1.7} zIndexRange={[10, 0]} pointerEvents="none">
         <div className="tunnel-floor-sign">
           <p>Diseñamos experiencias que sorprenden.</p>

@@ -61,7 +61,7 @@ export function BubbleParticles({ count, reducedMotion }: Props) {
       depthWrite: false,
       blending: THREE.NormalBlending,
       uniforms: {
-        uColor: { value: new THREE.Color('#d6f2ff') },
+        uColor: { value: new THREE.Color('#a8ecff') },
         uOpacity: { value: 0.55 },
       },
       vertexShader: /* glsl */ `

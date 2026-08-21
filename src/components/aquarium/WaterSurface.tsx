@@ -35,14 +35,14 @@ export function WaterSurface({ reducedMotion }: Props) {
   return (
     <mesh ref={meshRef} geometry={geo} position={[0, AQUARIUM_BOUNDS.y, 0]} rotation={[-Math.PI / 2, 0, 0]}>
       <meshStandardMaterial
-        color="#7fd0f0"
+        color="#7fd8ee"
         transparent
         opacity={0.35}
         side={THREE.DoubleSide}
         metalness={0.6}
         roughness={0.15}
         depthWrite={false}
-        emissive="#2d8ec4"
+        emissive="#1596b8"
         emissiveIntensity={0.4}
       />
     </mesh>

@@ -1,16 +1,19 @@
 :root {
-  --background-deep: #010713;
-  --background-mid: #03182b;
-  --surface: rgba(5, 22, 39, 0.72);
-  --surface-strong: rgba(4, 18, 34, 0.9);
-  --border: rgba(125, 211, 252, 0.14);
-  --primary: #38bdf8;
-  --secondary: #67e8f9;
-  --text: #f0f9ff;
-  --muted: #8ca8ba;
+  --background-deep: #01050b;
+  --background-mid: #062334;
+  --surface: rgba(4, 14, 24, 0.62);
+  --surface-strong: rgba(3, 10, 18, 0.78);
+  --border: rgba(34, 211, 238, 0.32);
+  --primary: #22d3ee;
+  --secondary: #3b82f6;
+  --amber: #fbbf24;
+  --text: #e6fbff;
+  --muted: #6f95a3;
   --danger: #f87171;
-  --type-water: #2a7fc4;
-  --type-flying: #6d84c9;
+  --type-water: #22d3ee;
+  --type-flying: #60a5fa;
+  --mono: ui-monospace, 'SFMono-Regular', 'Consolas', monospace;
+  --hud-cut: 12px;
   color-scheme: dark;
 }
 
@@ -34,7 +37,10 @@ html {
 }
 
 body {
-  background: var(--background-deep);
+  background:
+    repeating-linear-gradient(0deg, rgba(34, 211, 238, 0.045) 0px, transparent 1px, transparent 38px),
+    repeating-linear-gradient(90deg, rgba(34, 211, 238, 0.045) 0px, transparent 1px, transparent 38px),
+    radial-gradient(70% 60% at 50% 0%, var(--background-mid) 0%, var(--background-deep) 70%);
   color: var(--text);
   font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   overflow: hidden;
@@ -61,6 +67,36 @@ a {
   width: 100%;
   height: 100dvh;
   overflow: hidden;
+}
+
+.app::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  left: 0;
+  right: 0;
+  height: 160px;
+  background: linear-gradient(180deg, rgba(34, 211, 238, 0.08), transparent);
+  animation: hud-scan 7s linear infinite;
+  pointer-events: none;
+  z-index: 4;
+  mix-blend-mode: screen;
+}
+
+@keyframes hud-scan {
+  0% {
+    transform: translateY(-160px);
+  }
+  100% {
+    transform: translateY(100vh);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app::before {
+    animation: none;
+    display: none;
+  }
 }
 
 .canvas-wrap {
@@ -99,8 +135,8 @@ a {
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  padding: 0.45rem 0.85rem;
-  border-radius: 999px;
+  padding: 0.45rem 0.9rem 0.45rem 0.75rem;
+  clip-path: polygon(var(--hud-cut) 0, 100% 0, 100% calc(100% - var(--hud-cut)), calc(100% - var(--hud-cut)) 100%, 0 100%, 0 var(--hud-cut));
   background: var(--surface);
   border: 1px solid var(--border);
   backdrop-filter: blur(10px);
@@ -109,24 +145,26 @@ a {
 }
 
 .hud-brand h1 {
-  font-size: 0.92rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .hud-brand .subtitle {
   display: block;
-  font-size: 0.68rem;
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.03em;
   color: var(--muted);
-  margin-top: -0.05rem;
+  margin-top: 0.1rem;
 }
 
 .hud-status {
   width: 0.4rem;
   height: 0.4rem;
-  border-radius: 50%;
-  background: var(--secondary);
-  box-shadow: 0 0 8px var(--secondary);
+  background: var(--primary);
+  box-shadow: 0 0 8px var(--primary);
   animation: status-pulse 2.6s ease-in-out infinite;
 }
 
@@ -146,7 +184,7 @@ a {
   align-items: center;
   gap: 0.5rem;
   padding: 0.35rem;
-  border-radius: 999px;
+  clip-path: polygon(var(--hud-cut) 0, 100% 0, 100% calc(100% - var(--hud-cut)), calc(100% - var(--hud-cut)) 100%, 0 100%, 0 var(--hud-cut));
   background: var(--surface);
   border: 1px solid var(--border);
   backdrop-filter: blur(10px);
@@ -155,7 +193,9 @@ a {
 }
 
 .hud-counter {
-  font-size: 0.72rem;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.02em;
   color: var(--muted);
   padding: 0 0.35rem;
   font-variant-numeric: tabular-nums;
@@ -169,20 +209,21 @@ a {
   border-radius: 50%;
   border: 1px solid transparent;
   color: var(--muted);
-  transition: color 0.2s, border-color 0.2s, background-color 0.2s;
+  transition: color 0.2s, border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
 }
 
 .icon-button:hover,
 .icon-button:focus-visible {
   color: var(--primary);
   border-color: var(--border);
-  background: rgba(125, 211, 252, 0.08);
+  background: rgba(34, 211, 238, 0.08);
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.25);
 }
 
 .icon-button.active {
   color: var(--primary);
   border-color: var(--primary);
-  background: rgba(56, 189, 248, 0.12);
+  background: rgba(34, 211, 238, 0.12);
 }
 
 .icon-button[aria-hidden="true"] {
@@ -194,11 +235,13 @@ a {
   bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 5.5rem);
   left: 50%;
   transform: translateX(-50%);
-  font-size: 0.82rem;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.02em;
   color: var(--muted);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
   padding: 0.45rem 1.1rem;
   pointer-events: none;
   animation: hint-pulse 2.8s ease-in-out infinite;
@@ -237,12 +280,12 @@ a {
   scroll-behavior: smooth;
   padding: 0.4rem 0.6rem;
   /* Altura = altura original del avatar (2.2rem) + paddings ajustados. */
-  border-radius: 1.4rem;
-  background: rgba(8, 26, 44, 0.42);
-  border: 1px solid rgba(125, 211, 252, 0.10);
+  clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+  background: rgba(4, 12, 22, 0.5);
+  border: 1px solid rgba(34, 211, 238, 0.22);
   backdrop-filter: blur(18px) saturate(1.4);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 0 30px rgba(34, 211, 238, 0.1), 0 10px 30px rgba(0, 0, 0, 0.4);
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -280,10 +323,10 @@ a {
   place-items: center;
   width: 2.2rem;
   height: 2.2rem;
-  border-radius: 50%;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
   /* Origen abajo-centro: el avatar "crece hacia arriba" como dock macOS. */
   transform-origin: bottom center;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4), inset 0 0 0 2px rgba(255, 255, 255, 0.10);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(34, 211, 238, 0.35);
   /* ponytail: ZOOM OUT con ease-in (lento al inicio, rápido al final).
      cubic-bezier(0.42, 0, 1, 1) = ease-in cuádrico, 0.7s de duración.
      El :hover sobreescribe con ease-out para el zoom IN (entrada suave). */
@@ -299,7 +342,7 @@ a {
 .dock-item:hover:not(.disabled) .dock-avatar {
   transform: scale(3.5) translateY(-6px);
   z-index: 30;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55), inset 0 0 0 2px rgba(255, 255, 255, 0.18);
+  box-shadow: 0 0 30px rgba(34, 211, 238, 0.45), inset 0 0 0 1px rgba(34, 211, 238, 0.5);
   transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1),
               box-shadow 0.5s cubic-bezier(0.25, 1, 0.5, 1);
 }
@@ -308,9 +351,9 @@ a {
 .dock-item.active .dock-avatar {
   transform: scale(1.12);
   box-shadow:
-    0 6px 18px rgba(56, 189, 248, 0.5),
-    inset 0 0 0 2px var(--primary),
-    0 0 0 3px rgba(56, 189, 248, 0.18);
+    0 0 18px rgba(34, 211, 238, 0.5),
+    inset 0 0 0 1px var(--primary),
+    0 0 0 2px rgba(34, 211, 238, 0.22);
 }
 
 /* Hover + active a la vez: mantiene el 3.5 del hover + z-index alto. */
@@ -343,10 +386,12 @@ a {
 }
 
 .dock-name {
-  font-size: 0.62rem;
+  font-family: var(--mono);
+  font-size: 0.58rem;
   font-weight: 500;
   line-height: 1;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
   text-align: center;
   max-width: 100%;
   overflow: hidden;
@@ -445,8 +490,9 @@ a {
 
 .loading-title {
   font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .loading-subtitle {
@@ -455,7 +501,8 @@ a {
 }
 
 .loading-asset {
-  font-size: 0.75rem;
+  font-family: var(--mono);
+  font-size: 0.72rem;
   color: var(--muted);
   min-height: 1.2rem;
   opacity: 0.8;
@@ -463,23 +510,23 @@ a {
 
 .loading-bar {
   width: min(20rem, 80vw);
-  height: 0.35rem;
-  border-radius: 999px;
-  background: rgba(125, 211, 252, 0.14);
+  height: 0.3rem;
+  background: rgba(34, 211, 238, 0.14);
   overflow: hidden;
 }
 
 .loading-fill {
   height: 100%;
   width: 0%;
-  border-radius: 999px;
   background: linear-gradient(90deg, var(--primary), var(--secondary));
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.5);
   transition: width 0.25s ease-out;
 }
 
 .loading-percent {
+  font-family: var(--mono);
   font-size: 0.95rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--primary);
   font-variant-numeric: tabular-nums;
 }
@@ -532,7 +579,7 @@ a {
   gap: 0.75rem;
   background: var(--surface-strong);
   border: 1px solid var(--border);
-  border-radius: 0.9rem;
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
   padding: 0.7rem 1.1rem;
   font-size: 0.85rem;
   z-index: 100;
@@ -562,7 +609,7 @@ a {
   position: relative;
   background: var(--surface-strong);
   border: 1px solid var(--border);
-  border-radius: 1.25rem;
+  clip-path: polygon(20px 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%, 0 20px);
   padding: 1.5rem;
   max-width: 32rem;
   width: 100%;

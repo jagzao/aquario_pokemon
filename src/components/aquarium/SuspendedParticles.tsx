@@ -61,7 +61,7 @@ export function SuspendedParticles({ count, reducedMotion }: Props) {
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
       </bufferGeometry>
       <pointsMaterial
-        color="#bfe8ff"
+        color="#7fe0f0"
         size={0.035}
         transparent
         opacity={0.55}

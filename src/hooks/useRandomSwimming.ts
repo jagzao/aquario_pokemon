@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { PokemonData } from '../types/pokemon'
 import { AQUARIUM_BOUNDS, FLOOR_Y, POKEMON_LIST } from '../data/pokemon'
-import { pushOutOfTunnelXZ } from '../behaviors/tunnelPath'
+import { pushOutOfTunnelXZ, pushBodyOutOfTunnel } from '../behaviors/tunnelPath'
 import { movementRotation } from '../utils/movementOrientation'
 
 const MOVEMENT_START_DELAY = 1.7 // segundos de quietud inicial
@@ -53,7 +53,50 @@ function collisionRadius(pokemon: PokemonData): number {
 // de cada uno se resuelve una sola vez contra el roster completo.
 const COLLISION_RADIUS_BY_ID = new Map(POKEMON_LIST.map((p) => [p.id, collisionRadius(p)]))
 
+/**
+ * Cuerpos grandes/alargados (ver .agents/memory/bugs/pokemon-mutual-collision-passthrough.md):
+ * tratarlos como esfera pura sobredimensiona su radio lateral (el ancho real del
+ * cuerpo es mucho menor que su longitud), lo que hace que la distancia de
+ * separación exigida no quepa en la franja horizontal disponible cerca de los
+ * extremos del túnel. `girthRatio` (0-1) es cuánto se reduce el radio en la
+ * dirección perpendicular al eje de avance propio; en la dirección de avance
+ * se mantiene el radio completo (largo real del cuerpo). No es geometría exacta
+ * de elipse, es una interpolación cos/lerp — suficiente para un sistema de
+ * separación suave e iterativo como este.
+ */
+const GIRTH_RATIO_BY_ID = new Map<string, number>([
+  ['gyarados', 0.55],
+  ['lapras', 0.75],
+  ['blastoise', 0.8],
+])
+
+/**
+ * Mismos 3 cuerpos: en vez de excluir el túnel solo por el centro (`pushOutOfTunnelXZ`),
+ * usan `pushBodyOutOfTunnel` (sonda cabeza/cola a lo largo del eje de avance propio,
+ * ya escrita en tunnelPath.ts pero sin usar) — su longitud real excede con margen lo
+ * que cubre un único punto central, así que el centro puede estar "limpio" mientras
+ * la cabeza o la cola siguen atravesando el vidrio en las curvas. halfLength es una
+ * estimación en unidades de mundo, no una medición real del GLB — ajustar si se ve
+ * corto (cabeza/cola aún atraviesan) o largo (empuja de más, se siente "flotando").
+ */
+const BODY_HALF_LENGTH_BY_ID = new Map<string, number>([
+  ['gyarados', 1.8],
+  ['lapras', 1.2],
+  ['blastoise', 1.05],
+])
+
+/** Radio efectivo de colisión en la dirección `dir` (unitario), según la orientación
+ * propia del Pokémon (`forward`, guardado en userData cada frame). Sin anisotropía
+ * configurada, o sin forward disponible aún, devuelve el radio esférico sin cambios. */
+function effectiveRadius(id: string, baseRadius: number, forward: THREE.Vector3 | undefined, dir: THREE.Vector3): number {
+  const girthRatio = GIRTH_RATIO_BY_ID.get(id)
+  if (girthRatio === undefined || !forward) return baseRadius
+  const alignment = Math.abs(forward.dot(dir))
+  return baseRadius * THREE.MathUtils.lerp(girthRatio, 1, alignment)
+}
+
 const tmpSeparation = new THREE.Vector3()
+const tmpDir = new THREE.Vector3()
 // Varios vecinos solapados a la vez (ej. Gyarados entre Lapras y Vaporeon) necesitan
 // más de una pasada para resolverse: corregir contra el primero puede meter al grupo
 // dentro del radio del segundo. Iterar converge sin necesitar coordinación entre
@@ -83,6 +126,7 @@ function separateFromOthers(
   group: THREE.Group,
   ownId: string,
   ownRadius: number,
+  ownForward: THREE.Vector3,
   bounds: LoopBounds,
   allRefs: React.RefObject<Map<string, React.RefObject<THREE.Group | null>>>,
 ): void {
@@ -93,10 +137,14 @@ function separateFromOthers(
       const otherGroup = otherRef.current
       if (!otherGroup) continue
       const otherRadius = COLLISION_RADIUS_BY_ID.get(otherId) ?? 0
-      const minDist = ownRadius + otherRadius
       tmpSeparation.subVectors(group.position, otherGroup.position)
       const dist = tmpSeparation.length()
-      if (dist > 0.001 && dist < minDist) {
+      if (dist <= 0.001) continue
+      tmpDir.copy(tmpSeparation).divideScalar(dist)
+      const otherForward = otherGroup.userData.forward as THREE.Vector3 | undefined
+      const minDist =
+        effectiveRadius(ownId, ownRadius, ownForward, tmpDir) + effectiveRadius(otherId, otherRadius, otherForward, tmpDir)
+      if (dist < minDist) {
         tmpSeparation.multiplyScalar(((minDist - dist) / dist) * 0.5)
         group.position.add(tmpSeparation)
         anyCorrection = true
@@ -122,6 +170,19 @@ function shrinkRange(min: number, max: number, margin: number): [number, number]
 
 type LoopBounds = { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number }
 
+/**
+ * Los 3 cuerpos grandes (mismos de GIRTH_RATIO_BY_ID) tienden a converger en la
+ * misma franja horizontal angosta cerca de los extremos del túnel (ver bug doc):
+ * escalonar el centro de su lazo en Z reduce cuánto tiempo pasan cerca unos de
+ * otros, sin cambiar el tamaño de sus lazos. Mismo patrón que `phase`/`spin`
+ * (variación determinística por especie), no una física nueva.
+ */
+const Z_BAND_OFFSET_BY_ID = new Map<string, number>([
+  ['gyarados', -1.4],
+  ['lapras', 1.4],
+  ['blastoise', 0.9],
+])
+
 /** Pasarela circular: cada Pokémon recorre un lazo cerrado propio alrededor de su posición inicial. */
 function buildLoopCurve(pokemon: PokemonData): { curve: THREE.CatmullRomCurve3; bounds: LoopBounds } {
   const b = pokemon.movement.bounds
@@ -146,10 +207,11 @@ function buildLoopCurve(pokemon: PokemonData): { curve: THREE.CatmullRomCurve3; 
   const halfX = (maxX - minX) / 2
   const halfY = (maxY - minY) / 2
   const halfZ = (maxZ - minZ) / 2
+  const zBandOffset = Z_BAND_OFFSET_BY_ID.get(pokemon.id) ?? 0
   const center = new THREE.Vector3(
     THREE.MathUtils.clamp(ip[0], minX + halfX * 0.25, maxX - halfX * 0.25),
     THREE.MathUtils.clamp(ip[1], minY + halfY * 0.25, maxY - halfY * 0.25),
-    THREE.MathUtils.clamp(ip[2], minZ + halfZ * 0.25, maxZ - halfZ * 0.25),
+    THREE.MathUtils.clamp(ip[2] + zBandOffset, minZ + halfZ * 0.25, maxZ - halfZ * 0.25),
   )
   const seed = pokemon.number
   const spin = seed % 2 === 0 ? 1 : -1
@@ -264,12 +326,28 @@ export function useRandomSwimming(
       b.maxY,
     )
 
-    // Separación entre Pokémon: ningún lazo de nado conoce a los demás por sí solo.
-    separateFromOthers(group, pokemon.id, collisionRadius(pokemon), b, allRefs)
+    // Guardado para que OTROS Pokémon (en su propio useFrame) puedan leer esta
+    // orientación al calcular su radio de colisión anisotrópico (ver GIRTH_RATIO_BY_ID).
+    // facing es un Vector3 nuevo este frame (no reciclado), así que guardar la
+    // referencia es seguro.
+    group.userData.forward = facing
 
-    // Exclusión del túnel para todos los Pokémon: nada dentro del corredor horizontal.
-    pushOutOfTunnelXZ(group.position, dynamicMargin(pokemon))
-    group.position.x = THREE.MathUtils.clamp(group.position.x, b.minX, b.maxX)
-    group.position.z = THREE.MathUtils.clamp(group.position.z, b.minZ, b.maxZ)
+    // Separación entre Pokémon: ningún lazo de nado conoce a los demás por sí solo.
+    separateFromOthers(group, pokemon.id, collisionRadius(pokemon), facing, b, allRefs)
+
+    const halfLength = BODY_HALF_LENGTH_BY_ID.get(pokemon.id)
+    if (halfLength !== undefined) {
+      // Cuerpos largos: sondea cabeza/cola, puede mover también en Y — reclampear
+      // los 3 ejes (no solo X/Z como el resto) antes de terminar el frame.
+      pushBodyOutOfTunnel(group, halfLength, dynamicMargin(pokemon))
+      group.position.x = THREE.MathUtils.clamp(group.position.x, b.minX, b.maxX)
+      group.position.y = THREE.MathUtils.clamp(group.position.y, b.minY, b.maxY)
+      group.position.z = THREE.MathUtils.clamp(group.position.z, b.minZ, b.maxZ)
+    } else {
+      // Exclusión del túnel para el resto: nada dentro del corredor horizontal.
+      pushOutOfTunnelXZ(group.position, dynamicMargin(pokemon))
+      group.position.x = THREE.MathUtils.clamp(group.position.x, b.minX, b.maxX)
+      group.position.z = THREE.MathUtils.clamp(group.position.z, b.minZ, b.maxZ)
+    }
   })
 }

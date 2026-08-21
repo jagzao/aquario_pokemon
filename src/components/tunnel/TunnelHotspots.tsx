@@ -54,14 +54,21 @@ export function TunnelHotspots({ onOpen, reducedMotion }: Props) {
 
 function HotspotMarker({ hotspot, onOpen, reducedMotion }: { hotspot: Hotspot; onOpen: (id: string) => void; reducedMotion: boolean }) {
   const ringRef = useRef<THREE.Mesh>(null)
+  const outerRingRef = useRef<THREE.Mesh>(null)
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     const ring = ringRef.current
-    if (!ring) return
-    ring.quaternion.copy(state.camera.quaternion)
-    if (!reducedMotion) {
-      const pulse = 1 + Math.sin(state.clock.elapsedTime * 2.2) * 0.15
-      ring.scale.setScalar(pulse)
+    const outer = outerRingRef.current
+    if (ring) {
+      ring.quaternion.copy(state.camera.quaternion)
+      if (!reducedMotion) {
+        const pulse = 1 + Math.sin(state.clock.elapsedTime * 2.2) * 0.15
+        ring.scale.setScalar(pulse)
+      }
+    }
+    if (outer) {
+      outer.quaternion.copy(state.camera.quaternion)
+      if (!reducedMotion) outer.rotation.z -= delta * 0.6
     }
   })
 
@@ -75,11 +82,18 @@ function HotspotMarker({ hotspot, onOpen, reducedMotion }: { hotspot: Hotspot; o
     <group position={hotspot.position} onClick={handleClick}>
       <mesh>
         <sphereGeometry args={[0.08, 12, 12]} />
-        <meshBasicMaterial color="#67e8f9" toneMapped={false} />
+        <meshBasicMaterial color="#22d3ee" toneMapped={false} />
       </mesh>
       <mesh ref={ringRef}>
         <ringGeometry args={[0.14, 0.17, 24]} />
-        <meshBasicMaterial color="#bfefff" transparent opacity={0.75} depthWrite={false} side={THREE.DoubleSide} />
+        <meshBasicMaterial color="#bdf4ff" transparent opacity={0.75} depthWrite={false} side={THREE.DoubleSide} />
+      </mesh>
+      {/* Segundo anillo, más grande, contra-rotando (lectura tipo "radar") — único
+          uso de --amber (globals.css: definido pero sin usar en el HUD 2D), reservado
+          como acento de puntos de interés en un entorno por lo demás monocromo cian. */}
+      <mesh ref={outerRingRef}>
+        <ringGeometry args={[0.24, 0.26, 32, 1, 0, Math.PI * 1.5]} />
+        <meshBasicMaterial color="#fbbf24" transparent opacity={0.55} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
       {/* área de toque generosa e invisible */}
       <mesh visible={false}>
