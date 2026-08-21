@@ -1,13 +1,38 @@
 import { Suspense } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { Canvas, useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { POKEMON_LIST } from '../../data/pokemon'
 import type { Quality } from '../../hooks/useResponsiveQuality'
 import type { PokemonAvailability } from '../../types/pokemon'
 import type { TunnelMode } from '../../behaviors/worldState'
+import { worldState } from '../../behaviors/worldState'
+import { distanceToTunnel } from '../../behaviors/tunnelPath'
 import { AquariumScene } from './AquariumScene'
 import { LoadingExperience } from './LoadingExperience'
+
+const FRAME_STATS_WINDOW_MS = 3000
+
+const stats = {
+  frameCount: 0,
+  lastTime: performance.now(),
+  fps: 0,
+  drawCalls: 0,
+}
+
+function FrameStatsCollector() {
+  useFrame((state) => {
+    stats.frameCount++
+    stats.drawCalls = state.gl.info.render.calls
+    const now = performance.now()
+    if (now - stats.lastTime >= FRAME_STATS_WINDOW_MS) {
+      stats.fps = (stats.frameCount / (now - stats.lastTime)) * 1000
+      stats.frameCount = 0
+      stats.lastTime = now
+    }
+  })
+  return null
+}
 
 POKEMON_LIST.forEach((p) => useGLTF.preload(p.model.path))
 
@@ -67,8 +92,16 @@ export function AquariumCanvas({
           __getPokemonWorldBox?: (id: string) => { min: number[]; max: number[] } | null
           __getBoneRotation?: (id: string, boneName: string) => number | null
           __clickPokemon?: (id: string) => boolean
+          __getCameraT?: () => number
+          __distanceToTunnelAxis?: (x: number, y: number, z: number) => number
+          __getFrameStats?: () => { fps: number; frameCount: number; drawCalls: number }
+          __resetFrameStats?: () => void
         }
         w.__aquariumScene = state.scene
+        // Hooks de test (Playwright), sin costo en runtime de producción — mismo
+        // criterio que los de abajo.
+        w.__getCameraT = () => worldState.cameraT
+        w.__distanceToTunnelAxis = (x, y, z) => distanceToTunnel(new THREE.Vector3(x, y, z))
         w.__getPokemonWorldBox = (id) => {
           const obj = state.scene.getObjectByName(id)
           if (!obj) return null
@@ -136,9 +169,18 @@ export function AquariumCanvas({
           })
           return found ? (found as THREE.Bone).rotation.y : null
         }
+
+        w.__getFrameStats = () => ({ fps: Math.round(stats.fps), frameCount: stats.frameCount, drawCalls: stats.drawCalls })
+        w.__resetFrameStats = () => {
+          stats.frameCount = 0
+          stats.lastTime = performance.now()
+          stats.fps = 0
+          stats.drawCalls = 0
+        }
       }}
     >
       <Suspense fallback={<LoadingExperience />}>
+        <FrameStatsCollector />
         <AquariumScene
           quality={quality}
           selectedId={selectedId}
