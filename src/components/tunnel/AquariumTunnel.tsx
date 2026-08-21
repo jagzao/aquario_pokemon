@@ -100,7 +100,78 @@ function getGeometries() {
   return cached
 }
 
+/** Textura procedural de banda de escaneo: una franja brillante que se repite a lo
+ * largo del UV.x del túnel (uv.x = t*12, ver sweepGeometry) — con RepeatWrapping,
+ * una sola franja en el canvas produce 12 anillos distribuidos por el túnel; animar
+ * texture.offset.x los hace viajar. Mismo concepto que el scanline CSS 2D
+ * (.app::before en globals.css), sin GLSL: el layout UV ya existente alcanza. */
+function makeScanTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = 128
+  canvas.height = 16
+  const ctx = canvas.getContext('2d')!
+  const grad = ctx.createLinearGradient(0, 0, 128, 0)
+  grad.addColorStop(0, 'rgba(34,211,238,0)')
+  grad.addColorStop(0.45, 'rgba(34,211,238,0)')
+  grad.addColorStop(0.5, 'rgba(190,246,255,0.95)')
+  grad.addColorStop(0.55, 'rgba(34,211,238,0)')
+  grad.addColorStop(1, 'rgba(34,211,238,0)')
+  ctx.fillStyle = grad
+  ctx.fillRect(0, 0, 128, 16)
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.wrapS = THREE.RepeatWrapping
+  tex.wrapT = THREE.RepeatWrapping
+  return tex
+}
+
+/** Textura procedural de grid del piso: líneas finas cian, mismo patrón que el
+ * repeating-linear-gradient del fondo 2D (globals.css). */
+function makeGridTexture(): THREE.CanvasTexture {
+  const size = 128
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')!
+  ctx.strokeStyle = 'rgba(34,211,238,0.85)'
+  ctx.lineWidth = 3
+  ctx.strokeRect(1.5, 1.5, size - 3, size - 3)
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.wrapS = THREE.RepeatWrapping
+  tex.wrapT = THREE.RepeatWrapping
+  tex.repeat.set(24, 2)
+  return tex
+}
+
+// Singletons a nivel de módulo (mismo patrón que `cached`/getGeometries arriba):
+// scanTexture se muta cada frame (offset.x) para animar la banda. React Compiler
+// prohíbe mutar cualquier valor usado dentro de un useMemo (incluso si el valor en
+// sí no vino de un hook) — así que tanto la textura como el material que la
+// referencia quedan fuera de useMemo, como singletons de módulo.
+let scanTextureSingleton: THREE.CanvasTexture | null = null
+function getScanTexture(): THREE.CanvasTexture {
+  if (!scanTextureSingleton) scanTextureSingleton = makeScanTexture()
+  return scanTextureSingleton
+}
+
+let scanMaterialSingleton: THREE.MeshBasicMaterial | null = null
+function getScanMaterial(): THREE.MeshBasicMaterial {
+  if (!scanMaterialSingleton) {
+    scanMaterialSingleton = new THREE.MeshBasicMaterial({
+      map: getScanTexture(),
+      color: '#22d3ee',
+      transparent: true,
+      opacity: 0.35,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+      side: THREE.DoubleSide,
+    })
+  }
+  return scanMaterialSingleton
+}
+
 const RIB_COUNT = 9
+const SCAN_SPEED = 0.08
 
 function ribTransforms() {
   const transforms: { position: THREE.Vector3; quaternion: THREE.Quaternion }[] = []
@@ -122,11 +193,12 @@ function ribTransforms() {
 export function AquariumTunnel({ isMobile, reducedMotion, ripple, onGlassTouch }: Props) {
   const geos = useMemo(() => getGeometries(), [])
   const ribs = useMemo(() => ribTransforms(), [])
+  const gridTexture = useMemo(() => makeGridTexture(), [])
 
   const glassMaterial = useMemo(() => {
     if (isMobile) {
       return new THREE.MeshStandardMaterial({
-        color: '#9fd6f2',
+        color: '#a8e8f5',
         transparent: true,
         opacity: 0.14,
         roughness: 0.15,
@@ -136,7 +208,7 @@ export function AquariumTunnel({ isMobile, reducedMotion, ripple, onGlassTouch }
       })
     }
     return new THREE.MeshPhysicalMaterial({
-      color: '#cfeaff',
+      color: '#bdf4ff',
       transmission: 0.6,
       thickness: 0.08,
       roughness: 0.06,
@@ -149,6 +221,32 @@ export function AquariumTunnel({ isMobile, reducedMotion, ripple, onGlassTouch }
     })
   }, [isMobile])
 
+  // Fresnel falso: malla duplicada, ligeramente sobre-escalada, cara trasera con
+  // blending aditivo — el truco clásico de rim glow sin shader custom.
+  const rimMaterial = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: '#22d3ee',
+        transparent: true,
+        opacity: 0.12,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    [],
+  )
+
+  const scanMaterial = isMobile ? null : getScanMaterial()
+
+  useFrame((_, delta) => {
+    if (reducedMotion || isMobile) return
+    // Llamada directa al getter (no una variable local capturada del render): el
+    // linter de React Compiler prohíbe mutar cualquier binding local desde un
+    // closure que escapa el render (useFrame corre fuera del ciclo de render).
+    getScanTexture().offset.x -= delta * SCAN_SPEED
+  })
+
   const handleGlassClick = (e: ThreeEvent<MouseEvent>) => {
     if (e.delta > 8) return // fue un drag para mirar, no un toque
     e.stopPropagation()
@@ -157,17 +255,30 @@ export function AquariumTunnel({ isMobile, reducedMotion, ripple, onGlassTouch }
 
   return (
     <group>
-      <mesh geometry={geos.glass} material={glassMaterial} onClick={handleGlassClick} renderOrder={10} />
+      <mesh name="tunnel-glass" geometry={geos.glass} material={glassMaterial} onClick={handleGlassClick} renderOrder={10} />
+      {!isMobile && (
+        <>
+          <mesh name="tunnel-rim-glow" geometry={geos.glass} material={rimMaterial} scale={[1.012, 1.012, 1.012]} renderOrder={11} />
+          {scanMaterial && <mesh name="tunnel-scan-band" geometry={geos.glass} material={scanMaterial} renderOrder={12} />}
+        </>
+      )}
 
-      <mesh geometry={geos.floor}>
-        <meshStandardMaterial color="#16394f" roughness={0.85} metalness={0.1} />
+      <mesh name="tunnel-floor-grid" geometry={geos.floor}>
+        <meshStandardMaterial
+          color="#0b2438"
+          roughness={0.85}
+          metalness={0.1}
+          emissive="#22d3ee"
+          emissiveMap={gridTexture}
+          emissiveIntensity={isMobile ? 0.25 : 0.4}
+        />
       </mesh>
 
-      <mesh geometry={geos.glowLeft}>
-        <meshBasicMaterial color="#67e8f9" toneMapped={false} transparent opacity={0.5} />
+      <mesh name="tunnel-glow-left" geometry={geos.glowLeft}>
+        <meshBasicMaterial color="#22d3ee" toneMapped={false} transparent opacity={0.5} />
       </mesh>
-      <mesh geometry={geos.glowRight}>
-        <meshBasicMaterial color="#67e8f9" toneMapped={false} transparent opacity={0.5} />
+      <mesh name="tunnel-glow-right" geometry={geos.glowRight}>
+        <meshBasicMaterial color="#22d3ee" toneMapped={false} transparent opacity={0.5} />
       </mesh>
 
       {ribs.map((r, i) => (
